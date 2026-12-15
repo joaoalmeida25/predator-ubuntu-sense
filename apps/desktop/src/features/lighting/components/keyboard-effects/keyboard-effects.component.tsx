@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { useControlCenter } from "../../../../shared/context/control-center/control-center.context";
 import type { Capability, LightingHistory } from "../../../../shared/types/control-snapshot.type";
 import { useKeyboardEffects } from "../../hooks/use-keyboard-effects/use-keyboard-effects.hook";
+import { useLightingColorEditor } from "../../hooks/use-lighting-color-editor/use-lighting-color-editor.hook";
 import { KeyboardEffectsView } from "./keyboard-effects-view.component";
 
 interface KeyboardEffectsProps {
@@ -20,6 +21,7 @@ export const KeyboardEffects = ({
 }: KeyboardEffectsProps): ReactElement => {
   const { i18n, canWrite, pendingAction } = useControlCenter();
   const { draft, updateDraft, applyZone, applyEffect } = useKeyboardEffects(history);
+  const colorEditor = useLightingColorEditor(draft.color, (color) => updateDraft({ color }));
 
   const hasZone = zones.includes(draft.zone);
   const hasEffect = effects.includes(draft.effect);
@@ -32,6 +34,7 @@ export const KeyboardEffects = ({
       zones={zones}
       effects={effects}
       draft={draft}
+      colorEditor={colorEditor}
       lastZone={history?.zones[draft.zone - 1] ?? null}
       lastEffect={history?.effect ?? null}
       isDisabled={isDisabled}

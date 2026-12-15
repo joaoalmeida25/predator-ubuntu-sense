@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { LightingDeviceCardView } from "../lighting-device-card/lighting-device-card-view.component";
+import { LightingDeviceCard } from "../lighting-device-card/lighting-device-card.component";
 import styles from "./lighting.module.css";
 import type { LightingViewProps } from "./lighting-view.types";
 
@@ -15,7 +15,7 @@ export const LightingView = ({
       {devices.length > 0 ? (
         <div className={styles.grid}>
           {devices.map((device) => (
-            <LightingDeviceCardView key={device.id} i18n={i18n} {...device} />
+            <LightingDeviceCard key={device.id} i18n={i18n} {...device} />
           ))}
         </div>
       ) : (

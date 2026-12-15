@@ -5,6 +5,7 @@ import type {
   LightingRequestReceipt,
 } from "../../../../shared/types/control-snapshot.type";
 import type { KeyboardEffectsDraft } from "../../hooks/use-keyboard-effects/use-keyboard-effects.types";
+import type { UseLightingColorEditorResult } from "../../hooks/use-lighting-color-editor/use-lighting-color-editor.types";
 
 export interface KeyboardEffectsViewProps {
   i18n: Translator;
@@ -12,6 +13,7 @@ export interface KeyboardEffectsViewProps {
   zones: number[];
   effects: string[];
   draft: KeyboardEffectsDraft;
+  colorEditor: UseLightingColorEditorResult;
   lastZone: LightingRequestReceipt | null;
   lastEffect: LightingEffectReceipt | null;
   isDisabled: boolean;

@@ -5,6 +5,7 @@ import { CapabilityNoticeView } from "../../../../shared/components/capability-n
 import { PanelCardView } from "../../../../shared/components/panel-card/panel-card-view.component";
 import controls from "../../../../shared/styles/controls.module.css";
 import { formatPercent } from "../../../../shared/utils/format.utils";
+import { LightingColorEditorView } from "../lighting-color-editor/lighting-color-editor-view.component";
 import styles from "./keyboard-effects.module.css";
 import type { KeyboardEffectsViewProps } from "./keyboard-effects-view.types";
 
@@ -14,6 +15,7 @@ export const KeyboardEffectsView = ({
   zones,
   effects,
   draft,
+  colorEditor,
   lastZone,
   lastEffect,
   isDisabled,
@@ -35,18 +37,10 @@ export const KeyboardEffectsView = ({
 
   return (
     <PanelCardView title={i18n.t("lighting.zonesEffects")} label={i18n.t("lighting.keyboard")}>
+      <LightingColorEditorView {...colorEditor} i18n={i18n} isDisabled={isDisabled} />
       <div className={styles.fields}>
         <label className={controls.field}>
-          {i18n.t("common.color")}
-          <input
-            type="color"
-            value={draft.color}
-            disabled={isDisabled}
-            onChange={(event) => onChange({ color: event.target.value })}
-          />
-        </label>
-        <label className={controls.field}>
-          {i18n.t("common.brightness")}: {i18n.number(draft.brightness / 100, { style: "percent" })}
+          {i18n.t("lighting.hardwareBrightness")} · {i18n.number(draft.brightness / 100, { style: "percent" })}
           <input
             type="range"
             min={0}
@@ -79,7 +73,7 @@ export const KeyboardEffectsView = ({
         <button
           type="button"
           className={controls.button}
-          disabled={isDisabled || !hasZone}
+          disabled={isDisabled || !hasZone || colorEditor.isHexInvalid}
           onClick={onApplyZone}
         >
           {i18n.t(isZonePending ? "common.applying" : "lighting.applyZone", { zone: draft.zone })}
@@ -132,7 +126,7 @@ export const KeyboardEffectsView = ({
         <button
           type="button"
           className={controls.button}
-          disabled={isDisabled || !hasEffect}
+          disabled={isDisabled || !hasEffect || colorEditor.isHexInvalid}
           onClick={onApplyEffect}
         >
           {i18n.t(isEffectPending ? "common.applying" : "lighting.applyEffect", { effect: getEffectLabel(i18n, draft.effect) })}

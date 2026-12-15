@@ -7,6 +7,7 @@ import type { LightingHistory } from "../../../../shared/types/control-snapshot.
 import {
   DEFAULT_DRAFT_BRIGHTNESS,
   DEFAULT_DRAFT_COLOR,
+  toHexColor,
 } from "../../../../shared/utils/color.utils";
 import type {
   KeyboardEffectsDraft,
@@ -19,7 +20,7 @@ export const useKeyboardEffects = (history?: LightingHistory): UseKeyboardEffect
   const zoneIndex = history?.zones.findIndex((request) => request !== null) ?? -1;
   const initialRequest = history?.effect ?? history?.zones[zoneIndex] ?? history?.keyboard;
   const draft = editedDraft ?? {
-    color: initialRequest?.color ?? DEFAULT_DRAFT_COLOR,
+    color: toHexColor(initialRequest?.color ?? null) ?? DEFAULT_DRAFT_COLOR,
     brightness: initialRequest?.brightness ?? DEFAULT_DRAFT_BRIGHTNESS,
     zone: zoneIndex < 0 ? 1 : zoneIndex + 1,
     effect: history?.effect?.effect ?? "breathing",

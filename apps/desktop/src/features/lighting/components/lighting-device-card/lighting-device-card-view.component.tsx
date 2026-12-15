@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { CapabilityNoticeView } from "../../../../shared/components/capability-notice/capability-notice-view.component";
 import { PanelCardView } from "../../../../shared/components/panel-card/panel-card-view.component";
 import controls from "../../../../shared/styles/controls.module.css";
+import { LightingColorEditorView } from "../lighting-color-editor/lighting-color-editor-view.component";
 import styles from "./lighting-device-card.module.css";
 import type { LightingDeviceCardViewProps } from "./lighting-device-card-view.types";
 
@@ -15,11 +16,10 @@ export const LightingDeviceCardView = ({
   unavailableReason,
   lastColor,
   lastBrightnessLabel,
-  draftColor,
+  colorEditor,
   draftBrightness,
   isDisabled,
   isPending,
-  onColorChange,
   onBrightnessChange,
   onApply,
 }: LightingDeviceCardViewProps): ReactElement => {
@@ -56,19 +56,10 @@ export const LightingDeviceCardView = ({
         <CapabilityNoticeView i18n={i18n} reason={unavailableReason} />
       ) : null}
 
-      <label className={controls.field}>
-        {i18n.t("common.color")}
-        <input
-          type="color"
-          className={styles.colorInput}
-          value={draftColor}
-          disabled={isInputDisabled}
-          onChange={(event) => onColorChange(event.target.value)}
-        />
-      </label>
+      <LightingColorEditorView {...colorEditor} i18n={i18n} isDisabled={isInputDisabled} />
 
       <label className={controls.field}>
-        {i18n.t("common.brightness")}: {i18n.number(draftBrightness / 100, { style: "percent" })}
+        {i18n.t("lighting.hardwareBrightness")} · {i18n.number(draftBrightness / 100, { style: "percent" })}
         <input
           type="range"
           min={0}
@@ -82,7 +73,7 @@ export const LightingDeviceCardView = ({
       <button
         type="button"
         className={controls.buttonPrimary}
-        disabled={isInputDisabled}
+        disabled={isInputDisabled || colorEditor.isHexInvalid}
         onClick={onApply}
       >
         {i18n.t(isPending ? "common.applying" : id === "keyboard" ? "lighting.applyStatic" : "lighting.applyTo", { device: label })}
