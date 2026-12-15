@@ -322,7 +322,7 @@ Do not reintroduce inactive alert/settings/AI-assistant button clutter unless th
 
 ## Mock and placeholder rules
 
-Mocked telemetry and future improvements are tracked in `docs/frontend-improvements-backlog.md`.
+Keep mocked telemetry and future improvements isolated and tracked in the project's engineering documentation.
 
 Rules:
 
