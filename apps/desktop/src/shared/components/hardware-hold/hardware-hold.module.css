@@ -1,0 +1,23 @@
+.banner {
+  max-height: 160px;
+  flex-shrink: 0;
+  overflow: auto;
+  margin: 10px var(--spacing-page-x) 0;
+  border: 1px solid var(--color-danger-text);
+  border-radius: var(--radius-control);
+  padding: 10px 14px;
+  color: var(--color-danger-text);
+  background: var(--color-panel-strong);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.banner p {
+  margin: 4px 0 0;
+  color: var(--color-text);
+}
+
+.banner .detail {
+  color: var(--color-muted);
+  white-space: pre-wrap;
+}

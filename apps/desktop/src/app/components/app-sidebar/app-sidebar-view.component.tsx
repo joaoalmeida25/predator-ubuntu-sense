@@ -8,6 +8,9 @@ export const AppSidebarView = ({
   activePage,
   brandMarkUrl,
   deviceImageUrl,
+  deviceName,
+  osLabel,
+  isConnected,
   navigationItems,
   onPageChange,
 }: AppSidebarViewProps): ReactElement => {
@@ -49,15 +52,14 @@ export const AppSidebarView = ({
       <section className={styles.deviceCard} aria-label="Current device">
         <div className={styles.deviceGlow} />
         <img className={styles.deviceImage} src={deviceImageUrl} alt="" />
-        <p className={styles.deviceName}>Predator Helios 16</p>
-        <p className={styles.deviceModel}>PHN16-73</p>
+        <p className={styles.deviceName}>{deviceName}</p>
         <div className={styles.osRow}>
           <span className={styles.ubuntuDot} />
-          Ubuntu 24.04 LTS
+          {osLabel}
         </div>
-        <div className={styles.onlineRow}>
+        <div className={isConnected ? styles.onlineRow : styles.offlineRow}>
           <span className={styles.onlineDot} />
-          Online
+          {isConnected ? "Connected" : "Not connected"}
         </div>
       </section>
     </aside>
@@ -74,16 +76,12 @@ const NavIcon = ({ id }: NavIconProps): ReactElement => {
       return <HomeIcon />;
     case "performance":
       return <GaugeIcon />;
-    case "system":
-      return <MonitorIcon />;
     case "lighting":
       return <SunIcon />;
     case "power":
       return <BatteryIcon />;
-    case "thermal":
-      return <ThermalIcon />;
-    case "devices":
-      return <DeviceIcon />;
+    case "presets":
+      return <LayersIcon />;
     case "settings":
       return <SettingsIcon />;
   }
@@ -123,14 +121,6 @@ const GaugeIcon = (): ReactElement => (
   </IconSvg>
 );
 
-const MonitorIcon = (): ReactElement => (
-  <IconSvg>
-    <path d="M4.5 5.5h15v10.2h-15z" />
-    <path d="M9.2 19.5h5.6" />
-    <path d="M12 15.7v3.8" />
-  </IconSvg>
-);
-
 const SunIcon = (): ReactElement => (
   <IconSvg>
     <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z" />
@@ -146,19 +136,11 @@ const BatteryIcon = (): ReactElement => (
   </IconSvg>
 );
 
-const ThermalIcon = (): ReactElement => (
+const LayersIcon = (): ReactElement => (
   <IconSvg>
-    <path d="M10 13.7V5.8a2 2 0 0 1 4 0v7.9" />
-    <path d="M8.2 16.6a3.8 3.8 0 1 0 7.6 0 4.1 4.1 0 0 0-1.8-3.3" />
-    <path d="M12 8.2v7.2" />
-  </IconSvg>
-);
-
-const DeviceIcon = (): ReactElement => (
-  <IconSvg>
-    <path d="M5 5h14v10H5z" />
-    <path d="M3.5 18.8h17" />
-    <path d="m5 15-1.5 3.8M19 15l1.5 3.8" />
+    <path d="m12 4 8 4.2-8 4.2-8-4.2Z" />
+    <path d="m4 12.4 8 4.2 8-4.2" />
+    <path d="m4 16.4 8 4.2 8-4.2" />
   </IconSvg>
 );
 

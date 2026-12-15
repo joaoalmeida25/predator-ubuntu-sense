@@ -1,0 +1,20 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ac,
+.state {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.ac {
+  text-align: center;
+}
+
+.state strong {
+  color: var(--color-text);
+}

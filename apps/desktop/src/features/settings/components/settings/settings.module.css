@@ -1,0 +1,54 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(280px, 1fr) minmax(360px, 1.3fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.error {
+  margin: 0 0 6px;
+  color: var(--color-danger-text);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.diagnostics {
+  max-height: 140px;
+  margin: 0;
+  overflow: auto;
+  padding-left: 18px;
+  color: var(--color-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.report {
+  min-height: 180px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+.raw {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.raw pre {
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+}

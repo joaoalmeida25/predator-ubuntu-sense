@@ -197,7 +197,8 @@
 }
 
 .osRow,
-.onlineRow {
+.onlineRow,
+.offlineRow {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -215,6 +216,13 @@
 .onlineRow {
   position: relative;
   color: #32f597;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.offlineRow {
+  position: relative;
+  color: var(--color-orange);
   font-size: 13px;
   font-weight: 900;
 }
@@ -240,7 +248,8 @@
   .deviceName,
   .deviceModel,
   .osRow,
-  .onlineRow {
+  .onlineRow,
+  .offlineRow {
     display: none;
   }
 

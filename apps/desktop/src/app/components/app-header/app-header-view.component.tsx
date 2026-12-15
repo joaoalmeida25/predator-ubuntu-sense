@@ -5,6 +5,10 @@ import type { AppHeaderViewProps } from "./app-header-view.types";
 
 export const AppHeaderView = ({
   pageTitle,
+  profileLabel,
+  statusLabel,
+  isStatusHealthy,
+  osLabel,
 }: AppHeaderViewProps): ReactElement => {
   return (
     <header className={styles.header}>
@@ -16,13 +20,19 @@ export const AppHeaderView = ({
       <div className={styles.statusArea} aria-label="Application status">
         <span className={styles.modeChip}>
           <i className={styles.modeIndicator} />
-          Balanced Mode
+          {profileLabel}
         </span>
         <span className={styles.runtimeChip}>
-          <i className={styles.runtimeIndicator} />
-          Runtime OK
+          <i
+            className={
+              isStatusHealthy
+                ? styles.runtimeIndicator
+                : styles.runtimeIndicatorInactive
+            }
+          />
+          {statusLabel}
         </span>
-        <span className={styles.osChip}>Ubuntu 24.04 LTS</span>
+        <span className={styles.osChip}>{osLabel}</span>
       </div>
     </header>
   );

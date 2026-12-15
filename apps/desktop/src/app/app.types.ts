@@ -1,11 +1,9 @@
 export type AppPageId =
   | "dashboard"
   | "performance"
-  | "system"
   | "lighting"
   | "power"
-  | "thermal"
-  | "devices"
+  | "presets"
   | "settings";
 
 export interface AppNavigationItem {

@@ -1,0 +1,46 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lighting {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 10px 12px;
+}
+
+.lighting legend {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.lightingRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px 140px 40px;
+  align-items: center;
+  gap: 10px;
+}
+
+.note {
+  display: block;
+  color: var(--color-orange);
+  font-size: 11px;
+}
+
+.brightness {
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: right;
+}

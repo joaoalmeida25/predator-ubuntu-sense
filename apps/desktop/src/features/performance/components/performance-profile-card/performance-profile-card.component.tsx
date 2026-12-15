@@ -1,18 +1,16 @@
 import type { ReactElement } from "react";
 
-import type {
-  PerformanceProfile,
-  PerformanceProfileId,
-} from "../../../../shared/types/performance-profile.type";
-import type { PerformanceProfileVisual } from "../../mocks/performance-telemetry.mock";
+import type { PerformanceProfile } from "../../../../shared/types/performance-profile.type";
+import type { PerformanceProfileVisual } from "../../config/performance-profile-visuals.config";
 import { PerformanceProfileCardView } from "./performance-profile-card-view.component";
 
 interface PerformanceProfileCardProps {
   isDisabled: boolean;
+  isUnavailable: boolean;
   isUpdating: boolean;
   profile: PerformanceProfile;
   visual: PerformanceProfileVisual;
-  onProfileChange: (profileId: PerformanceProfileId) => void;
+  onProfileChange: (profile: PerformanceProfile) => void;
 }
 
 export const PerformanceProfileCard = ({
@@ -20,6 +18,7 @@ export const PerformanceProfileCard = ({
   visual,
   isUpdating,
   isDisabled,
+  isUnavailable,
   onProfileChange,
 }: PerformanceProfileCardProps): ReactElement => {
   const ariaLabel = isUpdating
@@ -29,7 +28,7 @@ export const PerformanceProfileCard = ({
     : `Apply ${visual.title} performance profile`;
 
   const handleSelect = (): void => {
-    onProfileChange(profile.id);
+    onProfileChange(profile);
   };
 
   return (
@@ -39,6 +38,7 @@ export const PerformanceProfileCard = ({
       visual={visual}
       isUpdating={isUpdating}
       isDisabled={isDisabled}
+      isUnavailable={isUnavailable}
       onSelect={handleSelect}
     />
   );

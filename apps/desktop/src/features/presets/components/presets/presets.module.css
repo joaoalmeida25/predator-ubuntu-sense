@@ -1,0 +1,66 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(440px, 1.15fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.list,
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  margin: 0;
+  color: var(--color-orange);
+  font-size: 12px;
+}
+
+.error {
+  color: var(--color-danger-text);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.success,
+.failure {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.success strong {
+  color: var(--color-green);
+}
+
+.failure strong {
+  color: var(--color-red);
+}
+
+.success span,
+.failure span {
+  color: var(--color-muted);
+}

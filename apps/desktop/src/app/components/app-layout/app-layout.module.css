@@ -55,6 +55,11 @@
   overflow: hidden;
 }
 
+/* The notice takes vertical space, so the page below it must stay reachable. */
+.contentWithNotice {
+  overflow: auto;
+}
+
 @media (max-width: 1180px) {
   .shell {
     grid-template-columns: 92px minmax(0, 1fr);

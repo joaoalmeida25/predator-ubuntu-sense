@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import type { PerformanceProfileIconId } from "../../mocks/performance-telemetry.mock";
+import type { PerformanceProfileIconId } from "../../config/performance-profile-visuals.config";
 import styles from "./performance-profile-card.module.css";
 import type { PerformanceProfileCardViewProps } from "./performance-profile-card-view.types";
 
@@ -10,6 +10,7 @@ export const PerformanceProfileCardView = ({
   visual,
   isUpdating,
   isDisabled,
+  isUnavailable,
   onSelect,
 }: PerformanceProfileCardViewProps): ReactElement => {
   const statusDotClassName = isUpdating
@@ -25,7 +26,9 @@ export const PerformanceProfileCardView = ({
       aria-pressed={profile.isCurrent}
       className={`${styles.profileCard} ${styles[visual.tone]} ${
         profile.isCurrent ? styles.profileCardActive : ""
-      } ${isUpdating ? styles.profileCardApplying : ""}`}
+      } ${isUpdating ? styles.profileCardApplying : ""} ${
+        isUnavailable ? styles.profileCardUnavailable : ""
+      }`}
       onClick={onSelect}
       disabled={profile.isCurrent || isDisabled}
     >

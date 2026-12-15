@@ -4,6 +4,7 @@
     BlinkMacSystemFont, sans-serif;
   color: var(--color-text);
   background: var(--color-bg);
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
@@ -26,6 +27,8 @@
   --color-orange: #ff9438;
   --color-magenta: #ff31b9;
   --color-red: #ff3f75;
+  --color-danger-text: #ffd7d7;
+  --color-danger-surface: rgba(120, 20, 40, 0.22);
 
   --radius-card: 20px;
   --radius-control: 14px;
@@ -59,7 +62,11 @@ textarea {
 }
 
 button:focus-visible,
-a:focus-visible {
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--color-cyan);
   outline-offset: 3px;
 }

@@ -1,0 +1,86 @@
+.button,
+.buttonPrimary,
+.buttonDanger {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  padding: 8px 14px;
+  color: var(--color-text);
+  background: var(--color-panel-soft);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 850;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.buttonPrimary {
+  background: linear-gradient(
+    90deg,
+    rgba(126, 77, 255, 0.6),
+    rgba(47, 141, 255, 0.28)
+  );
+}
+
+.buttonDanger {
+  border-color: rgba(255, 63, 117, 0.5);
+  color: var(--color-danger-text);
+}
+
+.button:hover:not(:disabled),
+.buttonPrimary:hover:not(:disabled),
+.buttonDanger:hover:not(:disabled) {
+  border-color: var(--color-cyan);
+}
+
+.button:disabled,
+.buttonPrimary:disabled,
+.buttonDanger:disabled {
+  opacity: 0.45;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 7px 10px;
+  color: var(--color-text);
+  background: var(--color-bg-soft);
+  font-size: 13px;
+}
+
+.input:disabled {
+  opacity: 0.45;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}

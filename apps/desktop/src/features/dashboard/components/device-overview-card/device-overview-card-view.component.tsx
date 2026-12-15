@@ -27,7 +27,7 @@ export const DeviceOverviewCardView = ({
         {specs.map((spec) => (
           <div key={spec.label} className={styles.specRow}>
             <dt>{spec.label}</dt>
-            <dd>{spec.value}</dd>
+            <dd title={spec.value}>{spec.value}</dd>
           </div>
         ))}
       </dl>

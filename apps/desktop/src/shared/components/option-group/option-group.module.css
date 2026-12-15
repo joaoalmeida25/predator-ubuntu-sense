@@ -1,0 +1,36 @@
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.option,
+.optionSelected {
+  min-width: 92px;
+  flex: 1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 9px 12px;
+  color: var(--color-text);
+  background: var(--color-panel-soft);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.option:disabled {
+  opacity: 0.45;
+}
+
+.optionSelected {
+  border-color: rgba(126, 99, 255, 0.8);
+  background: rgba(126, 77, 255, 0.32);
+}
+
+.optionSelected:disabled {
+  cursor: default;
+}

@@ -1,0 +1,20 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 360px));
+  gap: 14px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.raw {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.raw pre {
+  overflow: auto;
+  white-space: pre-wrap;
+}

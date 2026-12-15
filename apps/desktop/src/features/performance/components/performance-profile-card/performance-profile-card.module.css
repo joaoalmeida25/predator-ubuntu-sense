@@ -57,6 +57,10 @@
   animation: applyingPulse 1.2s ease-in-out infinite;
 }
 
+.profileCardUnavailable {
+  opacity: 0.5;
+}
+
 .statusDot {
   position: absolute;
   top: 11px;

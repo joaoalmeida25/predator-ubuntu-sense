@@ -1,12 +1,5 @@
-export type PerformanceProfileId =
-  | "low-power"
-  | "quiet"
-  | "balanced"
-  | "balanced-performance"
-  | "performance";
-
 export interface PerformanceProfile {
-  id: PerformanceProfileId;
+  id: string;
   label: string;
   isCurrent: boolean;
 }

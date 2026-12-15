@@ -1,73 +1,103 @@
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 
-import { FanCoolingCard } from "../fan-cooling-card/fan-cooling-card.component";
+import { CapabilityNoticeView } from "../../../../shared/components/capability-notice/capability-notice-view.component";
+import { DetailListView } from "../../../../shared/components/detail-list/detail-list-view.component";
+import { MetricRingView } from "../../../../shared/components/metric-ring/metric-ring-view.component";
+import { OptionGroupView } from "../../../../shared/components/option-group/option-group-view.component";
+import { PanelCardView } from "../../../../shared/components/panel-card/panel-card-view.component";
 import { PerformanceProfileCard } from "../performance-profile-card/performance-profile-card.component";
-import { SystemPerformanceCard } from "../system-performance-card/system-performance-card.component";
-import { ThermalOverviewCard } from "../thermal-overview-card/thermal-overview-card.component";
 import styles from "./performance.module.css";
 import type { PerformanceViewProps } from "./performance-view.types";
 
+const getProgressStyle = (percent: number | null): CSSProperties => {
+  return {
+    "--progress": `${Math.max(0, Math.min(percent ?? 0, 100))}%`,
+  } as CSSProperties;
+};
+
 export const PerformanceView = ({
-  profiles,
-  updatingProfileId,
-  activeProfileTitle,
-  activeProfileTone,
-  profileVisuals,
-  systemMetrics,
-  thermalMetrics,
-  error,
+  profileCards,
+  profileCapability,
+  isProfileDisabled,
+  loadMetrics,
+  thermalImageUrl,
+  temperatures,
+  fanItems,
+  fanCapability,
+  fanModeOptions,
+  isFanModeDisabled,
+  fanControls,
+  fanCurve,
   onProfileChange,
+  onFanModeChange,
 }: PerformanceViewProps): ReactElement => {
   return (
-    <section className={styles.performance}>
-      <header className={styles.heroHeader}>
-        <div>
-          <h1 className={styles.title}>Performance</h1>
-          <p className={styles.description}>
-            Optimize system performance and fan behavior for any scenario.
-          </p>
-        </div>
-
-        <div className={styles.headerActions}>
-          <div className={styles.activeSummary}>
-            <span
-              className={`${styles.activeDot} ${
-                activeProfileTone ? styles[activeProfileTone] : ""
-              }`}
-            />
-            <div>
-              <strong>{activeProfileTitle} Mode</strong>
-              <span>Active Profile</span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {error ? (
-        <article className={styles.errorCard}>
-          <strong>Unable to load or apply profile</strong>
-          <pre>{error}</pre>
-        </article>
+    <>
+      {!profileCapability.available ? (
+        <CapabilityNoticeView reason={profileCapability.reason} />
       ) : null}
 
-      <div className={styles.profileGrid}>
-        {profiles.map((profile) => (
-          <PerformanceProfileCard
-            key={profile.id}
-            profile={profile}
-            visual={profileVisuals[profile.id]}
-            isUpdating={updatingProfileId === profile.id}
-            isDisabled={updatingProfileId !== null}
-            onProfileChange={onProfileChange}
-          />
-        ))}
-      </div>
+      {profileCards.length > 0 ? (
+        <div className={styles.profileGrid}>
+          {profileCards.map((card) => (
+            <PerformanceProfileCard
+              key={card.profile.id}
+              profile={card.profile}
+              visual={card.visual}
+              isUpdating={card.isUpdating}
+              isDisabled={isProfileDisabled}
+              isUnavailable={!profileCapability.available}
+              onProfileChange={onProfileChange}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className={styles.empty}>No performance profiles reported.</p>
+      )}
 
       <div className={styles.supportGrid}>
-        <SystemPerformanceCard metrics={systemMetrics} />
-        <ThermalOverviewCard metrics={thermalMetrics} />
-        <FanCoolingCard />
+        <PanelCardView title="System Load">
+          <div className={styles.loadGrid}>
+            {loadMetrics.map((metric) => (
+              <MetricRingView key={metric.label} {...metric} />
+            ))}
+          </div>
+        </PanelCardView>
+
+        <PanelCardView title="Thermal Overview">
+          <img className={styles.thermalImage} src={thermalImageUrl} alt="" />
+          {temperatures.map((temperature) => (
+            <div key={temperature.id} className={styles.thermalRow}>
+              <div>
+                <strong>{temperature.label}</strong>
+                <span>{temperature.value}</span>
+              </div>
+              <div className={styles.thermalTrack}>
+                <span style={getProgressStyle(temperature.percent)} />
+              </div>
+            </div>
+          ))}
+        </PanelCardView>
+
+        <PanelCardView title="Fan & Cooling">
+          <DetailListView items={fanItems} emptyMessage="No fans reported." />
+          {fanCapability.available && fanModeOptions.length > 0 ? (
+            <OptionGroupView
+              ariaLabel="Fan mode"
+              options={fanModeOptions}
+              isDisabled={isFanModeDisabled}
+              onSelect={onFanModeChange}
+            />
+          ) : (
+            <CapabilityNoticeView
+              reason={fanCapability.reason ?? "Fan mode control is not supported."}
+            />
+          )}
+          {fanControls}
+        </PanelCardView>
       </div>
-    </section>
+
+      {fanCurve}
+    </>
   );
 };

@@ -1,0 +1,71 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { getControlSnapshot } from "../../services/control/get-control-snapshot/get-control-snapshot.service";
+import type { AsyncState } from "../../types/async-state.type";
+import type { ControlSnapshot } from "../../types/control-snapshot.type";
+import { createCoalescedReader } from "../../utils/coalesced-reader.utils";
+import { getErrorMessage } from "../../utils/error-message.utils";
+import { clampPollInterval } from "../../utils/poll-interval.utils";
+import type { UseControlSnapshotResult } from "./use-control-snapshot.types";
+
+export const useControlSnapshot = (
+  pollIntervalSeconds: number,
+): UseControlSnapshotResult => {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [snapshotState, setSnapshotState] = useState<
+    AsyncState<ControlSnapshot>
+  >({
+    status: "loading",
+    data: null,
+    error: null,
+  });
+
+  // Background reads never switch back to "loading", so controls do not flash.
+  // Reads never overlap, and a superseded response is discarded.
+  const [reader] = useState(() =>
+    createCoalescedReader(getControlSnapshot, (outcome) => {
+      setSnapshotState((currentState) =>
+        outcome.isSuccess
+          ? { status: "success", data: outcome.data, error: null }
+          : {
+              status: "error",
+              data: currentState.data,
+              error: getErrorMessage(outcome.error),
+            },
+      );
+    }),
+  );
+
+  // Used after a write, so it must not reuse a read that started before it.
+  const refresh = useCallback((): Promise<void> => reader.readFresh(), [reader]);
+
+  const refreshManually = useCallback(async (): Promise<void> => {
+    setIsRefreshing(true);
+    await reader.read();
+    setIsRefreshing(false);
+  }, [reader]);
+
+  useEffect(() => {
+    let isCancelled = false;
+    let timeoutId: number | undefined;
+    const delay = clampPollInterval(pollIntervalSeconds) * 1000;
+
+    // The next read is scheduled only after the previous one settles.
+    const poll = async (): Promise<void> => {
+      await reader.read();
+
+      if (!isCancelled) {
+        timeoutId = window.setTimeout(() => void poll(), delay);
+      }
+    };
+
+    void poll();
+
+    return () => {
+      isCancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [pollIntervalSeconds, reader]);
+
+  return { snapshotState, isRefreshing, refresh, refreshManually };
+};

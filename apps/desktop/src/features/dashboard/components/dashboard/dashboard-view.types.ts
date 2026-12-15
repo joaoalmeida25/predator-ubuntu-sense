@@ -1,20 +1,13 @@
-import type {
-  DashboardAiCoreTelemetry,
-  DashboardMetric,
-} from "../../mocks/dashboard-telemetry.mock";
+import type { DetailListItem } from "../../../../shared/components/detail-list/detail-list-view.types";
+import type { MetricRingViewProps } from "../../../../shared/components/metric-ring/metric-ring-view.types";
 import type { DeviceOverviewSpec } from "../device-overview-card/device-overview-card-view.types";
 
-export interface DashboardRuntimeOutput {
-  lines: string[];
-  raw: string;
-}
-
 export interface DashboardViewProps {
-  aiCoreTelemetry: DashboardAiCoreTelemetry;
+  deviceName: string;
+  deviceSubtitle: string;
   deviceSpecs: DeviceOverviewSpec[];
-  driverOutput: DashboardRuntimeOutput;
-  error: string | null;
-  performanceMetrics: DashboardMetric[];
-  systemMetrics: DashboardMetric[];
-  systemOutput: DashboardRuntimeOutput;
+  metrics: MetricRingViewProps[];
+  powerItems: DetailListItem[];
+  fanItems: DetailListItem[];
+  runtimeItems: DetailListItem[];
 }

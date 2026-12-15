@@ -1,0 +1,33 @@
+.region {
+  position: fixed;
+  right: 24px;
+  bottom: 20px;
+  z-index: 40;
+  width: min(440px, calc(100vw - 48px));
+}
+
+.toast {
+  display: flex;
+  max-height: 180px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  overflow: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
+  color: var(--color-text);
+  background: var(--color-panel-strong);
+  box-shadow: var(--shadow-panel);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.success {
+  border-color: rgba(32, 233, 140, 0.55);
+}
+
+.error {
+  border-color: rgba(255, 63, 117, 0.65);
+  color: var(--color-danger-text);
+}
