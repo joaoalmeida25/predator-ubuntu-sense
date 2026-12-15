@@ -3,34 +3,32 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--spacing-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  padding: 15px;
-  background:
-    linear-gradient(145deg, rgba(10, 14, 31, 0.82), rgba(3, 6, 18, 0.76)),
-    var(--color-panel);
-  box-shadow: var(--shadow-panel);
+  padding: 16px;
+  background: var(--color-panel);
 }
 
 .header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .header h2 {
   margin: 0;
   color: var(--color-text);
-  font-size: 12px;
-  font-weight: 950;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-strong);
 }
 
 .header span {
+  min-width: 0;
+  overflow: hidden;
   color: var(--color-muted);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

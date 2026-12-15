@@ -1,3 +1,5 @@
+import { getDeviceLabel, getEffectLabel, getFanModeLabel, getUsbChargingLabel } from "../../../../shared/i18n/label.utils";
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import type { ReactElement } from "react";
 
 import type { ControlSnapshot } from "../../../../shared/types/control-snapshot.type";
@@ -19,6 +21,7 @@ import type {
 } from "./preset-editor-view.types";
 
 interface PresetEditorProps {
+  i18n: Translator;
   editor: UsePresetEditorResult;
   snapshot: ControlSnapshot | null;
   isSaving: boolean;
@@ -27,14 +30,9 @@ interface PresetEditorProps {
   onSave: (draft: PresetInput) => void;
 }
 
-const UNCHANGED_OPTION: PresetSelectOption = {
-  value: "",
-  label: "Don't change",
-  isDisabled: false,
-};
-
 // Keeps a saved value selectable even when the system no longer reports it.
 const getChoiceOptions = (
+  i18n: Translator,
   choices: { value: string; label: string }[],
   selected: string | null,
   formatMissing: (value: string) => string = (value) => value,
@@ -44,12 +42,12 @@ const getChoiceOptions = (
   if (selected !== null && !options.some((item) => item.value === selected)) {
     options.push({
       value: selected,
-      label: `${formatMissing(selected)} (not currently available)`,
+      label: i18n.t("presets.notAvailable", { value: formatMissing(selected) }),
       isDisabled: false,
     });
   }
 
-  return [UNCHANGED_OPTION, ...options];
+  return [{ value: "", label: i18n.t("presets.unchanged"), isDisabled: false }, ...options];
 };
 
 const toToggleValue = (value: boolean | null): string => {
@@ -65,6 +63,7 @@ const fromToggleValue = (value: string): boolean | null => {
 };
 
 export const PresetEditor = ({
+  i18n,
   editor,
   snapshot,
   isSaving,
@@ -86,15 +85,15 @@ export const PresetEditor = ({
       label,
       value: toToggleValue(draft[id]),
       options: [
-        UNCHANGED_OPTION,
+        { value: "", label: i18n.t("presets.unchanged"), isDisabled: false },
         {
           value: "on",
-          label: "Enable",
+          label: i18n.t("power.enable"),
           isDisabled: !isAvailable && draft[id] !== true,
         },
         {
           value: "off",
-          label: "Disable",
+          label: i18n.t("power.disable"),
           isDisabled: !isAvailable && draft[id] !== false,
         },
       ],
@@ -111,18 +110,18 @@ export const PresetEditor = ({
   if (manual) {
     for (const side of ["cpu", "gpu"] as const) {
       sliders.push({
-        label: side.toUpperCase() + " fan %", min: 50, max: 100, value: manual[side],
+        label: i18n.t(side === "cpu" ? "performance.cpuFan" : "performance.gpuFan"), min: 50, max: 100, value: manual[side],
         onChange: (value) => change({ fanManual: { ...manual, [side]: value } }),
       });
     }
   }
   if (effect) {
     sliders.push({
-      label: "Effect speed", min: 1, max: 9, value: effect.speed,
+      label: i18n.t("presets.effectSpeed"), min: 1, max: 9, value: effect.speed,
       onChange: (speed) => change({ keyboardEffect: { ...effect, speed } }),
     });
     if (effect.effect === "wave") sliders.push({
-      label: "Wave direction", min: 1, max: 2, value: effect.direction,
+      label: i18n.t("lighting.direction"), min: 1, max: 2, value: effect.direction,
       onChange: (direction) => change({ keyboardEffect: { ...effect, direction } }),
     });
   }
@@ -130,30 +129,31 @@ export const PresetEditor = ({
   const selectFields: PresetSelectField[] = [
     {
       id: "profile",
-      label: "Performance profile",
+      label: i18n.t("setting.performanceProfile"),
       value: draft.profile ?? "",
       options: getChoiceOptions(
+        i18n,
         snapshot && capabilities?.performanceProfile.available
           ? snapshot.performance.profiles.map((profile) => ({
               value: profile.id,
-              label: getProfileLabel(profile.id, profile.label),
+              label: getProfileLabel(profile.id, profile.label, i18n),
             }))
           : [],
         draft.profile,
-        getProfileLabel,
+        (value) => getProfileLabel(value, undefined, i18n),
       ),
       onChange: (value) => change({ profile: value || null }),
     },
     {
       id: "fanMode",
-      label: "Fan mode",
+      label: i18n.t("setting.fanMode"),
       value: fanValue ?? "",
-      options: getChoiceOptions([
+      options: getChoiceOptions(i18n, [
         ...(snapshot && capabilities?.fanMode.available
-          ? snapshot.performance.fanModes.map((value) => ({ value, label: value })) : []),
-        ...(capabilities?.fanManual.available ? [{ value: "manual", label: "Manual pair" }] : []),
-        ...(curve ? [{ value: "curve", label: "Copy curve (configuration only)" }] : []),
-      ], fanValue),
+          ? snapshot.performance.fanModes.map((value) => ({ value, label: getFanModeLabel(i18n, value) })) : []),
+        ...(capabilities?.fanManual.available ? [{ value: "manual", label: i18n.t("presets.manualPair") }] : []),
+        ...(curve ? [{ value: "curve", label: i18n.t("presets.copyCurve") }] : []),
+      ], fanValue, (value) => getFanModeLabel(i18n, value)),
       onChange: (value) => change({
         fanMode: value && value !== "manual" && value !== "curve" ? value : null,
         fanManual: value === "manual" ? manual ?? { cpu: 100, gpu: 100 } : null,
@@ -162,12 +162,14 @@ export const PresetEditor = ({
     },
     {
       id: "keyboardEffect",
-      label: "Keyboard effect",
+      label: i18n.t("presets.keyboardEffect"),
       value: effect?.effect ?? "",
       options: getChoiceOptions(
+        i18n,
         !wholeKeyboard && draft.zones.length === 0
-          ? (snapshot?.lighting.effects ?? []).map((value) => ({ value, label: value })) : [],
+          ? (snapshot?.lighting.effects ?? []).map((value) => ({ value, label: getEffectLabel(i18n, value) })) : [],
         effect?.effect ?? null,
+        (value) => getEffectLabel(i18n, value),
       ),
       onChange: (value) => change({ keyboardEffect: value ? {
         effect: value, speed: effect?.speed ?? 5, direction: value === "wave" ? 1 : 0,
@@ -175,19 +177,19 @@ export const PresetEditor = ({
         brightness: effect?.brightness ?? DEFAULT_DRAFT_BRIGHTNESS,
       } : null }),
     },
-    getToggleField("lcdOverride", "LCD overdrive"),
+    getToggleField("lcdOverride", i18n.t("setting.lcdOverride")),
     {
       id: "usbCharging",
-      label: "USB charging",
+      label: i18n.t("setting.usbCharging"),
       value: draft.usbCharging?.toString() ?? "",
-      options: getChoiceOptions(capabilities?.usbCharging.available
-        ? [0, 10, 20, 30].map((v) => ({ value: String(v), label: v === 0 ? "Off" : v + "%" })) : [],
-        draft.usbCharging?.toString() ?? null),
+      options: getChoiceOptions(i18n, capabilities?.usbCharging.available
+        ? [0, 10, 20, 30].map((v) => ({ value: String(v), label: getUsbChargingLabel(i18n, v) })) : [],
+        draft.usbCharging?.toString() ?? null, (value) => getUsbChargingLabel(i18n, Number(value))),
       onChange: (value) => change({ usbCharging: value ? Number(value) : null }),
     },
-    getToggleField("batteryLimiter", "Battery limiter"),
-    getToggleField("bootSound", "Boot sound"),
-    getToggleField("backlightTimeout", "Backlight timeout"),
+    getToggleField("batteryLimiter", i18n.t("setting.batteryLimiter")),
+    getToggleField("bootSound", i18n.t("setting.bootSound")),
+    getToggleField("backlightTimeout", i18n.t("setting.backlightTimeout")),
   ];
 
   const devices = snapshot?.lighting.devices ?? [];
@@ -212,8 +214,8 @@ export const PresetEditor = ({
 
     return {
       deviceId,
-      label: device?.label ?? deviceId,
-      note: isSupported ? null : "Not currently available",
+      label: getDeviceLabel(i18n, deviceId, device?.label),
+      note: isSupported ? null : i18n.t("presets.noteUnavailable"),
       isIncluded: entry !== undefined,
       canToggle: entry !== undefined || isSupported,
       color,
@@ -228,7 +230,7 @@ export const PresetEditor = ({
 
   if (effect) {
     lightingRows.push({
-      deviceId: "effect", label: effect.effect, note: "Whole keyboard",
+      deviceId: "effect", label: getEffectLabel(i18n, effect.effect), note: i18n.t("presets.noteWholeKeyboard"),
       canToggle: true, isIncluded: true, color: toHexColor(effect.color) ?? DEFAULT_DRAFT_COLOR, brightness: effect.brightness,
       onIncludedChange: () => change({ keyboardEffect: null }),
       onColorChange: (color) => change({ keyboardEffect: { ...effect, color } }),
@@ -244,8 +246,8 @@ export const PresetEditor = ({
     const replace = (next: typeof entry): void =>
       change({ zones: draft.zones.map((z) => z.zone === zone ? next : z) });
     lightingRows.push({
-      deviceId: "zone-" + zone, label: "Keyboard zone " + zone,
-      note: supported ? null : "Not currently available",
+      deviceId: "zone-" + zone, label: i18n.t("presets.zoneRow", { zone }),
+      note: supported ? null : i18n.t("presets.noteUnavailable"),
       canToggle: !!stored || supported, isIncluded: !!stored,
       color: toHexColor(entry.color) ?? DEFAULT_DRAFT_COLOR, brightness: entry.brightness,
       onIncludedChange: (include) => change({
@@ -258,14 +260,15 @@ export const PresetEditor = ({
 
   return (
     <PresetEditorView
+      i18n={i18n}
       sliders={sliders}
-      curveSummary={draft.fanCurve ? describeCurve(draft.fanCurve)
-        : manual ? "Manual speeds may persist. Prepare independent recovery before applying." : null}
+      curveSummary={draft.fanCurve ? describeCurve(draft.fanCurve, i18n)
+        : manual ? i18n.t("presets.manualWarning") : null}
       isExisting={draft.id !== null}
       name={draft.name}
       selectFields={selectFields}
       lightingRows={lightingRows}
-      validationMessage={getDraftError(draft)}
+      validationMessage={getDraftError(draft, i18n)}
       isSaving={isSaving}
       isBusy={isBusy}
       isSaveBlocked={isSaveBlocked}

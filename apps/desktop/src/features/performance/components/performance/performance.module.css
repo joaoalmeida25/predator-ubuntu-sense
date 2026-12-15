@@ -34,61 +34,15 @@
   display: grid;
   grid-auto-rows: minmax(196px, auto);
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 14px;
+  gap: var(--spacing-md);
 }
 
 .supportGrid {
   display: grid;
   min-height: 0;
   flex: 1 0 auto;
-  grid-template-columns: 1fr 1.28fr 1fr;
-  gap: 14px;
-}
-
-.loadGrid {
-  display: grid;
-  flex: 1;
-  align-items: center;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.thermalImage {
-  display: block;
-  width: 100%;
-  max-height: 130px;
-  object-fit: contain;
-}
-
-.thermalRow {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.thermalRow div:first-child {
-  display: flex;
-  justify-content: space-between;
-  color: var(--color-text);
-  font-size: 12px;
-}
-
-.thermalRow div:first-child span {
-  color: var(--color-muted);
-}
-
-.thermalTrack {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.thermalTrack span {
-  display: block;
-  width: var(--progress);
-  height: 100%;
-  background: linear-gradient(90deg, var(--color-cyan), var(--color-magenta));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-md);
 }
 
 .empty {

@@ -1,3 +1,5 @@
+import type { MessageKey } from "../shared/i18n/en-us.dictionary";
+
 export type AppPageId =
   | "dashboard"
   | "performance"
@@ -8,7 +10,6 @@ export type AppPageId =
 
 export interface AppNavigationItem {
   id: AppPageId;
-  label: string;
+  labelKey: MessageKey;
   isEnabled: boolean;
-  statusLabel?: string;
 }

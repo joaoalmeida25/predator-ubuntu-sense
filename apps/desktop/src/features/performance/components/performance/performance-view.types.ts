@@ -1,7 +1,8 @@
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import type { ReactNode } from "react";
 
 import type { DetailListItem } from "../../../../shared/components/detail-list/detail-list-view.types";
-import type { MetricRingViewProps } from "../../../../shared/components/metric-ring/metric-ring-view.types";
+import type { ProcessorMetrics } from "../../../../shared/utils/processor-metrics.utils";
 import type { OptionGroupOption } from "../../../../shared/components/option-group/option-group-view.types";
 import type { Capability } from "../../../../shared/types/control-snapshot.type";
 import type { PerformanceProfile } from "../../../../shared/types/performance-profile.type";
@@ -13,20 +14,13 @@ export interface PerformanceProfileCardItem {
   isUpdating: boolean;
 }
 
-export interface TemperatureItem {
-  id: string;
-  label: string;
-  value: string;
-  percent: number | null;
-}
-
 export interface PerformanceViewProps {
+  i18n: Translator;
   profileCards: PerformanceProfileCardItem[];
   profileCapability: Capability;
   isProfileDisabled: boolean;
-  loadMetrics: MetricRingViewProps[];
-  thermalImageUrl: string;
-  temperatures: TemperatureItem[];
+  cpuMetrics: ProcessorMetrics;
+  gpuMetrics: ProcessorMetrics;
   fanItems: DetailListItem[];
   fanCapability: Capability;
   fanModeOptions: OptionGroupOption[];

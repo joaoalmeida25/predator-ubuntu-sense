@@ -2,6 +2,9 @@ import type { ReactElement } from "react";
 
 import { PageLayoutView } from "../../../../shared/components/page-layout/page-layout-view.component";
 import { SnapshotGate } from "../../../../shared/components/snapshot-gate/snapshot-gate.component";
+import { useControlCenter } from "../../../../shared/context/control-center/control-center.context";
+import { getFanModeLabel } from "../../../../shared/i18n/label.utils";
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import type {
   ControlSnapshot,
   RuntimeState,
@@ -10,48 +13,51 @@ import {
   formatBytes,
   formatPercent,
   formatRpm,
-  formatTemperature,
   formatText,
   getRatioPercent,
-  NOT_AVAILABLE,
 } from "../../../../shared/utils/format.utils";
+import {
+  getCpuMetrics,
+  getGpuMetrics,
+} from "../../../../shared/utils/processor-metrics.utils";
 import { getProfileLabel } from "../../../../shared/utils/profile-label.utils";
+import { getStorageSummary } from "../../utils/storage-summary.utils";
 import { DashboardView } from "./dashboard-view.component";
 import type { DashboardViewProps } from "./dashboard-view.types";
 
-const formatYesNo = (value: boolean | null): string => {
+const formatAcState = (i18n: Translator, value: boolean | null): string => {
   if (value === null) {
-    return NOT_AVAILABLE;
+    return i18n.t("common.notAvailable");
   }
 
-  return value ? "Yes" : "No";
+  return i18n.t(value ? "dashboard.acConnected" : "dashboard.acDisconnected");
 };
 
-const formatSenseInterface = (runtime: RuntimeState): string => {
+const formatSenseInterface = (
+  i18n: Translator,
+  runtime: RuntimeState,
+): string => {
   if (runtime.predatorSenseAvailable && runtime.nitroSenseAvailable) {
-    return "Conflict";
+    return i18n.t("dashboard.conflict");
   }
 
   if (runtime.predatorSenseAvailable) {
     return "PredatorSense";
   }
 
-  return runtime.nitroSenseAvailable ? "NitroSense" : "Missing";
+  return runtime.nitroSenseAvailable
+    ? "NitroSense"
+    : i18n.t("dashboard.missing");
 };
 
-const toViewProps = (snapshot: ControlSnapshot): DashboardViewProps => {
+const toViewProps = (
+  i18n: Translator,
+  snapshot: ControlSnapshot,
+): DashboardViewProps => {
   const { system, telemetry, performance, runtime } = snapshot;
   const memoryPercent = getRatioPercent(
     system.memoryUsedBytes,
     system.memoryTotalBytes,
-  );
-  const storageUsedBytes =
-    system.storageTotalBytes !== null && system.storageAvailableBytes !== null
-      ? system.storageTotalBytes - system.storageAvailableBytes
-      : null;
-  const storagePercent = getRatioPercent(
-    storageUsedBytes,
-    system.storageTotalBytes,
   );
   const currentProfile = performance.profiles.find(
     (profile) => profile.isCurrent,
@@ -59,122 +65,125 @@ const toViewProps = (snapshot: ControlSnapshot): DashboardViewProps => {
   const currentProfileId = currentProfile?.id ?? performance.currentProfile;
 
   return {
-    deviceName: system.model ?? "Model not available",
-    deviceSubtitle: system.osVersion ?? "OS not available",
+    i18n,
+    deviceName: system.model ?? i18n.t("shell.modelUnknown"),
     deviceSpecs: [
-      { label: "OS", value: formatText(system.osVersion) },
-      { label: "Kernel", value: formatText(system.kernel) },
-      { label: "BIOS", value: formatText(system.biosVersion) },
-      { label: "CPU", value: formatText(system.cpuModel) },
-      { label: "GPU", value: formatText(system.gpuModel) },
-      { label: "RAM", value: formatBytes(system.memoryTotalBytes) },
-      { label: "Storage", value: formatBytes(system.storageTotalBytes) },
-    ],
-    metrics: [
       {
-        label: "CPU Temp",
-        value: formatTemperature(telemetry.cpuTemperatureC),
-        percent: telemetry.cpuTemperatureC,
-        tone: "purple",
+        label: i18n.t("dashboard.cpu"),
+        value: formatText(i18n, system.cpuModel),
       },
       {
-        label: "GPU Temp",
-        value: formatTemperature(telemetry.gpuTemperatureC),
-        percent: telemetry.gpuTemperatureC,
-        tone: "cyan",
+        label: i18n.t("dashboard.gpu"),
+        value: formatText(i18n, system.gpuModel),
       },
       {
-        label: "CPU Load",
-        value: formatPercent(telemetry.cpuUsagePercent),
-        percent: telemetry.cpuUsagePercent,
-        tone: "blue",
+        label: i18n.t("dashboard.system"),
+        value: formatText(i18n, system.osVersion),
       },
       {
-        label: "GPU Load",
-        value: formatPercent(telemetry.gpuUsagePercent),
-        percent: telemetry.gpuUsagePercent,
-        tone: "green",
+        label: i18n.t("dashboard.kernel"),
+        value: formatText(i18n, system.kernel),
       },
       {
-        label: "Memory",
-        value: formatPercent(memoryPercent),
-        detail:
-          system.memoryUsedBytes !== null
-            ? `${formatBytes(system.memoryUsedBytes)} used`
-            : undefined,
-        percent: memoryPercent,
-        tone: "purple",
-      },
-      {
-        label: "Storage",
-        value: formatPercent(storagePercent),
-        detail:
-          system.storageAvailableBytes !== null
-            ? `${formatBytes(system.storageAvailableBytes)} free`
-            : undefined,
-        percent: storagePercent,
-        tone: "orange",
+        label: i18n.t("dashboard.bios"),
+        value: formatText(i18n, system.biosVersion),
       },
     ],
+    cpu: getCpuMetrics(i18n, telemetry),
+    gpu: getGpuMetrics(i18n, telemetry),
+    memory: {
+      label: i18n.t("metric.load"),
+      value: formatPercent(i18n, memoryPercent),
+      percent: memoryPercent,
+      tone: "cyan",
+    },
+    memoryItems: [
+      {
+        id: "memoryUsed",
+        label: i18n.t("dashboard.usedMemory"),
+        value: formatBytes(i18n, system.memoryUsedBytes),
+      },
+      {
+        id: "memoryTotal",
+        label: i18n.t("dashboard.totalMemory"),
+        value: formatBytes(i18n, system.memoryTotalBytes),
+      },
+    ],
+    battery: {
+      label: i18n.t("metric.battery"),
+      value: formatPercent(i18n, telemetry.batteryPercent),
+      percent: telemetry.batteryPercent,
+      tone: "green",
+    },
     powerItems: [
       {
+        id: "ac",
+        label: i18n.t("dashboard.ac"),
+        value: formatAcState(i18n, telemetry.acConnected),
+      },
+      {
         id: "profile",
-        label: "Performance profile",
+        label: i18n.t("dashboard.activeProfile"),
         value: formatText(
+          i18n,
           currentProfileId !== null
-            ? getProfileLabel(currentProfileId, currentProfile?.label)
+            ? getProfileLabel(currentProfileId, currentProfile?.label, i18n)
             : null,
         ),
       },
       {
         id: "fanMode",
-        label: "Fan mode",
-        value: formatText(performance.fanMode),
-      },
-      {
-        id: "battery",
-        label: "Battery",
-        value: formatPercent(telemetry.batteryPercent),
-      },
-      {
-        id: "ac",
-        label: "AC connected",
-        value: formatYesNo(telemetry.acConnected),
+        label: i18n.t("setting.fanMode"),
+        value: formatText(
+          i18n,
+          performance.fanMode !== null
+            ? getFanModeLabel(i18n, performance.fanMode)
+            : null,
+        ),
       },
     ],
     fanItems: telemetry.fans.map((fan) => ({
       id: fan.id,
       label: fan.label,
-      value: formatRpm(fan.rpm),
+      value: formatRpm(i18n, fan.rpm),
     })),
     runtimeItems: [
       {
         id: "linuwu",
-        label: "Linuwu module",
-        value: runtime.linuwuLoaded ? "Loaded" : "Not loaded",
+        label: i18n.t("dashboard.linuwu"),
+        value: i18n.t(
+          runtime.linuwuLoaded ? "dashboard.loaded" : "dashboard.notLoaded",
+        ),
       },
       {
         id: "platformProfile",
-        label: "Platform profile",
-        value: runtime.platformProfileAvailable ? "Available" : "Missing",
+        label: i18n.t("dashboard.platformProfile"),
+        value: i18n.t(
+          runtime.platformProfileAvailable
+            ? "common.available"
+            : "dashboard.missing",
+        ),
       },
       {
         id: "senseInterface",
-        label: "Sense interface",
-        value: formatSenseInterface(runtime),
+        label: i18n.t("dashboard.senseInterface"),
+        value: formatSenseInterface(i18n, runtime),
       },
     ],
+    storage: getStorageSummary(i18n, system),
   };
 };
 
 export const Dashboard = (): ReactElement => {
+  const { i18n } = useControlCenter();
+
   return (
     <PageLayoutView
-      title="Overview"
-      description="System information and live read-only telemetry."
+      title={i18n.t("nav.dashboard")}
+      description={i18n.t("dashboard.description")}
     >
       <SnapshotGate>
-        {(snapshot) => <DashboardView {...toViewProps(snapshot)} />}
+        {(snapshot) => <DashboardView {...toViewProps(i18n, snapshot)} />}
       </SnapshotGate>
     </PageLayoutView>
   );

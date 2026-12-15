@@ -1,12 +1,19 @@
-import type { AppNavigationItem, AppPageId } from "../../app.types";
+import type { AppPageId } from "../../app.types";
+
+export interface AppSidebarItem {
+  id: AppPageId;
+  label: string;
+  isEnabled: boolean;
+}
 
 export interface AppSidebarViewProps {
   activePage: AppPageId;
   brandMarkUrl: string;
-  deviceImageUrl: string;
+  navigationLabel: string;
+  deviceLabel: string;
   deviceName: string;
-  osLabel: string;
+  statusLabel: string;
   isConnected: boolean;
-  navigationItems: AppNavigationItem[];
+  navigationItems: AppSidebarItem[];
   onPageChange: (pageId: AppPageId) => void;
 }

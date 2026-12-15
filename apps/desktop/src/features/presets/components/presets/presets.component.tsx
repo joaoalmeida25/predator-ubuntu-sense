@@ -15,7 +15,7 @@ import { PresetsView } from "./presets-view.component";
 import type { PresetListItem } from "./presets-view.types";
 
 export const Presets = (): ReactElement => {
-  const { session, snapshotState, canWrite, pendingAction } = useControlCenter();
+  const { i18n, session, snapshotState, canWrite, pendingAction } = useControlCenter();
   const {
     presetsState,
     applyReport,
@@ -61,17 +61,15 @@ export const Presets = (): ReactElement => {
   };
 
   const items = (presetsState.data ?? []).map((preset): PresetListItem => {
-    const support = snapshot ? getPresetSupport(preset, snapshot) : null;
+    const support = snapshot ? getPresetSupport(preset, snapshot, i18n) : null;
     const isExecutable = support !== null && support.executableCount > 0;
     const isReviewRequired = reviewRequiredIds.includes(preset.id);
     let warning: string | null = null;
 
     if (support && support.unavailable.length > 0) {
-      const scope = isExecutable
-        ? "Partially supported"
-        : "Nothing can be applied";
-
-      warning = `${scope}. Not currently available: ${support.unavailable.join(", ")}.`;
+      warning = i18n.t(isExecutable ? "presets.partial" : "presets.unsupported", {
+        features: support.unavailable.join(", "),
+      });
     }
 
     const eligible = session.state.data?.reviewEnabled && !preset.fanMode &&
@@ -87,12 +85,12 @@ export const Presets = (): ReactElement => {
       } : null,
       id: preset.id,
       name: preset.name,
-      summary: describePreset(preset),
+      summary: describePreset(preset, i18n),
       warning,
       applyLabel:
         isExecutable && support.unavailable.length > 0
-          ? "Apply supported settings"
-          : "Apply",
+          ? i18n.t("presets.applySupported")
+          : i18n.t("presets.apply"),
       isApplyDisabled:
         !canWrite || !isListCurrent || !isExecutable || isReviewRequired,
       isReviewRequired,
@@ -101,14 +99,16 @@ export const Presets = (): ReactElement => {
       isDeleting: pendingAction === `preset:delete:${preset.id}`,
       isConfirmingDelete: confirmingDelete === preset,
       onApply: () => {
-        if (!canWrite || !support) return;
+        if (!canWrite || !support || !isExecutable || !isListCurrent || isReviewRequired) return;
         const reviewed = support.reviewedFeatures;
         if (preset.profile && reviewed.includes("profile")) {
-          const confirmation = confirmProfile(preset.profile, (message) => window.confirm(message));
+          const confirmation = confirmProfile(preset.profile, (message) => window.confirm(message), i18n);
           if (confirmation) void apply(preset, reviewed, confirmation);
           return;
         }
-        void apply(preset, reviewed, null);
+        if (window.confirm(i18n.t("presets.confirmApply", { name: preset.name }))) {
+          void apply(preset, reviewed, null);
+        }
       },
       onConfirmReview: () => confirmReview(preset.id),
       onEdit: () => editor.edit(preset),
@@ -120,10 +120,11 @@ export const Presets = (): ReactElement => {
 
   return (
     <PageLayoutView
-      title="Presets"
-      description="Save groups of settings and apply them on demand."
+      title={i18n.t("nav.presets")}
+      description={i18n.t("presets.description")}
     >
       <PresetsView
+        i18n={i18n}
         items={items}
         isLoading={
           presetsState.status === "loading" && presetsState.data === null
@@ -138,6 +139,7 @@ export const Presets = (): ReactElement => {
         onDismissReport={dismissReport}
         editor={
           <PresetEditor
+            i18n={i18n}
             editor={{ ...editor, draft }}
             snapshot={snapshot}
             isSaving={pendingAction === "preset:save"}

@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../../utils/diagnostic-invoke.utils";
 import type { SessionStatus, SessionReview } from "../../../types/session.type";
 
 export const saveSessionReview = (review: SessionReview, expected: SessionReview): Promise<SessionStatus> =>

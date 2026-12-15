@@ -1,16 +1,21 @@
+import { getEffectLabel } from "../../../../shared/i18n/label.utils";
 import type { ReactElement } from "react";
 
 import { CapabilityNoticeView } from "../../../../shared/components/capability-notice/capability-notice-view.component";
 import { PanelCardView } from "../../../../shared/components/panel-card/panel-card-view.component";
 import controls from "../../../../shared/styles/controls.module.css";
+import { formatPercent } from "../../../../shared/utils/format.utils";
 import styles from "./keyboard-effects.module.css";
 import type { KeyboardEffectsViewProps } from "./keyboard-effects-view.types";
 
 export const KeyboardEffectsView = ({
+  i18n,
   capability,
   zones,
   effects,
   draft,
+  lastZone,
+  lastEffect,
   isDisabled,
   hasZone,
   hasEffect,
@@ -22,17 +27,17 @@ export const KeyboardEffectsView = ({
 }: KeyboardEffectsViewProps): ReactElement => {
   if (!capability.available) {
     return (
-      <PanelCardView title="Zones & effects">
-        <CapabilityNoticeView reason={capability.reason} />
+      <PanelCardView title={i18n.t("lighting.zonesEffects")}>
+        <CapabilityNoticeView i18n={i18n} reason={capability.reason} />
       </PanelCardView>
     );
   }
 
   return (
-    <PanelCardView title="Zones & effects" label="Keyboard">
+    <PanelCardView title={i18n.t("lighting.zonesEffects")} label={i18n.t("lighting.keyboard")}>
       <div className={styles.fields}>
         <label className={controls.field}>
-          Color
+          {i18n.t("common.color")}
           <input
             type="color"
             value={draft.color}
@@ -41,7 +46,7 @@ export const KeyboardEffectsView = ({
           />
         </label>
         <label className={controls.field}>
-          Brightness: {draft.brightness}%
+          {i18n.t("common.brightness")}: {i18n.number(draft.brightness / 100, { style: "percent" })}
           <input
             type="range"
             min={0}
@@ -54,7 +59,7 @@ export const KeyboardEffectsView = ({
           />
         </label>
         <label className={controls.field}>
-          Zone
+          {i18n.t("lighting.zone")}
           <select
             className={controls.input}
             value={hasZone ? draft.zone : ""}
@@ -63,10 +68,10 @@ export const KeyboardEffectsView = ({
               onChange({ zone: Number(event.target.value) })
             }
           >
-            {!hasZone && <option value="" disabled>Choose a zone</option>}
+            {!hasZone && <option value="" disabled>{i18n.t(zones.length ? "lighting.chooseZone" : "lighting.noZones")}</option>}
             {zones.map((zone) => (
               <option key={zone} value={zone}>
-                Zone {zone}
+                {i18n.t("lighting.zoneName", { zone })}
               </option>
             ))}
           </select>
@@ -77,26 +82,26 @@ export const KeyboardEffectsView = ({
           disabled={isDisabled || !hasZone}
           onClick={onApplyZone}
         >
-          {isZonePending ? "Applying…" : "Apply to zone"}
+          {i18n.t(isZonePending ? "common.applying" : "lighting.applyZone", { zone: draft.zone })}
         </button>
         <label className={controls.field}>
-          Effect
+          {i18n.t("lighting.effect")}
           <select
             className={controls.input}
             value={hasEffect ? draft.effect : ""}
             disabled={isDisabled || effects.length === 0}
             onChange={(event) => onChange({ effect: event.target.value })}
           >
-            {!hasEffect && <option value="" disabled>Choose an effect</option>}
+            {!hasEffect && <option value="" disabled>{i18n.t(effects.length ? "lighting.chooseEffect" : "lighting.noEffects")}</option>}
             {effects.map((effect) => (
               <option key={effect} value={effect}>
-                {effect}
+                {getEffectLabel(i18n, effect)}
               </option>
             ))}
           </select>
         </label>
         <label className={controls.field}>
-          Speed: {draft.speed}
+          {i18n.t("lighting.speed")}: {i18n.number(draft.speed)}
           <input
             type="range"
             min={1}
@@ -110,7 +115,7 @@ export const KeyboardEffectsView = ({
         </label>
         {draft.effect === "wave" ? (
           <label className={controls.field}>
-            Direction
+            {i18n.t("lighting.direction")}
             <select
               className={controls.input}
               value={draft.direction}
@@ -119,8 +124,8 @@ export const KeyboardEffectsView = ({
                 onChange({ direction: Number(event.target.value) })
               }
             >
-              <option value={1}>Direction 1</option>
-              <option value={2}>Direction 2</option>
+              <option value={1}>{i18n.t("lighting.directionName", { direction: 1 })}</option>
+              <option value={2}>{i18n.t("lighting.directionName", { direction: 2 })}</option>
             </select>
           </label>
         ) : null}
@@ -130,11 +135,27 @@ export const KeyboardEffectsView = ({
           disabled={isDisabled || !hasEffect}
           onClick={onApplyEffect}
         >
-          {isEffectPending ? "Applying…" : "Apply effect"}
+          {i18n.t(isEffectPending ? "common.applying" : "lighting.applyEffect", { effect: getEffectLabel(i18n, draft.effect) })}
         </button>
       </div>
+      {lastZone && (
+        <p className={controls.hint}>
+          {i18n.t("lighting.zoneName", { zone: draft.zone })} · {i18n.t("lighting.lastRequested", {
+            color: lastZone.color,
+            brightness: formatPercent(i18n, lastZone.brightness),
+          })}
+        </p>
+      )}
+      {lastEffect && (
+        <p className={controls.hint}>
+          {getEffectLabel(i18n, lastEffect.effect)} · {i18n.t("lighting.lastRequested", {
+            color: lastEffect.color,
+            brightness: formatPercent(i18n, lastEffect.brightness),
+          })}
+        </p>
+      )}
       <p className={controls.hint}>
-        The keyboard reports no state. Check the result on the device.
+        {i18n.t("lighting.draftNote")}
       </p>
     </PanelCardView>
   );

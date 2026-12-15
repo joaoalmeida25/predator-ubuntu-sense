@@ -18,3 +18,11 @@
   overflow: auto;
   white-space: pre-wrap;
 }
+.activePage {
+  display: contents;
+}
+
+.hiddenPage {
+  display: none;
+}
+

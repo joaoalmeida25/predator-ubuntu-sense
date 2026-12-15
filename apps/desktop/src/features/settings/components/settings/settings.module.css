@@ -1,6 +1,6 @@
 .grid {
   display: grid;
-  grid-template-columns: minmax(260px, 0.8fr) minmax(280px, 1fr) minmax(360px, 1.3fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
   align-items: start;
   gap: 14px;
 }
@@ -51,4 +51,21 @@
   max-height: 160px;
   overflow: auto;
   white-space: pre-wrap;
+}
+
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+  color: var(--color-text);
+}
+
+.advanced > summary {
+  padding: var(--spacing-md);
+  cursor: pointer;
+}
+
+.advanced > article {
+  margin-top: var(--spacing-md);
 }

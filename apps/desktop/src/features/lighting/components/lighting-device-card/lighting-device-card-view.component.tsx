@@ -7,13 +7,14 @@ import styles from "./lighting-device-card.module.css";
 import type { LightingDeviceCardViewProps } from "./lighting-device-card-view.types";
 
 export const LightingDeviceCardView = ({
-  probeOnly, probeCapability, onProbe,
+  i18n,
+  probeOnly, probeCapability, onProbe, isProbePending,
+  id,
   label,
   isSupported,
   unavailableReason,
-  currentColor,
-  currentColorLabel,
-  currentBrightnessLabel,
+  lastColor,
+  lastBrightnessLabel,
   draftColor,
   draftBrightness,
   isDisabled,
@@ -25,36 +26,38 @@ export const LightingDeviceCardView = ({
   const isInputDisabled = !isSupported || isDisabled;
 
   return (
-    <PanelCardView title={label} label={probeOnly ? "Probe only" : "Static color"}>
+    <PanelCardView title={label} label={i18n.t(probeOnly ? "lighting.probeOnly" : "lighting.staticOnly")}>
       {probeCapability && (
         <>
-          <p className={controls.hint}>An authorized probe writes the target selector and checks its response. It sends no color.</p>
+          <p className={controls.hint}>{i18n.t("lighting.probeHelp")}</p>
           <button type="button" className={controls.button}
             disabled={isDisabled || !probeCapability.available} onClick={onProbe}>
-            Probe {label}
+            {i18n.t(isProbePending ? "common.applying" : "lighting.probe", { device: label })}
           </button>
-          {!probeCapability.available && <CapabilityNoticeView reason={probeCapability.reason} />}
+          {!probeCapability.available && <CapabilityNoticeView i18n={i18n} reason={probeCapability.reason} />}
         </>
       )}
-      {probeOnly ? <CapabilityNoticeView reason={unavailableReason} /> : <>
+      {probeOnly ? (
+        <CapabilityNoticeView i18n={i18n} reason={unavailableReason} />
+      ) : (
+        <>
       <div className={styles.current}>
         <span
           className={styles.swatch}
-          style={currentColor ? { background: currentColor } : undefined}
+          style={lastColor ? { background: lastColor } : undefined}
           aria-hidden="true"
         />
-        <div>
-          <span>Current color: {currentColorLabel}</span>
-          <span>Current brightness: {currentBrightnessLabel}</span>
-        </div>
+        <span>{lastColor
+          ? i18n.t("lighting.lastRequested", { color: lastColor, brightness: lastBrightnessLabel })
+          : i18n.t("lighting.currentUnknown")}</span>
       </div>
 
       {!isSupported ? (
-        <CapabilityNoticeView reason={unavailableReason} />
+        <CapabilityNoticeView i18n={i18n} reason={unavailableReason} />
       ) : null}
 
       <label className={controls.field}>
-        New color
+        {i18n.t("common.color")}
         <input
           type="color"
           className={styles.colorInput}
@@ -65,7 +68,7 @@ export const LightingDeviceCardView = ({
       </label>
 
       <label className={controls.field}>
-        New brightness: {draftBrightness}%
+        {i18n.t("common.brightness")}: {i18n.number(draftBrightness / 100, { style: "percent" })}
         <input
           type="range"
           min={0}
@@ -82,9 +85,10 @@ export const LightingDeviceCardView = ({
         disabled={isInputDisabled}
         onClick={onApply}
       >
-        {isPending ? "Applying…" : `Apply to ${label}`}
+        {i18n.t(isPending ? "common.applying" : id === "keyboard" ? "lighting.applyStatic" : "lighting.applyTo", { device: label })}
       </button>
-      </>}
+        </>
+      )}
     </PanelCardView>
   );
 };

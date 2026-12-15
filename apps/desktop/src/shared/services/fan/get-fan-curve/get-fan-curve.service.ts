@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../../utils/diagnostic-invoke.utils";
 
 import type { FanCurve } from "../../../types/fan-curve.type";
 

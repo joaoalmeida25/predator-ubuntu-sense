@@ -1,3 +1,5 @@
+import { TechnicalTextView } from "../../../../shared/components/technical-text/technical-text-view.component";
+import { describeTechnical } from "../../../../shared/i18n/technical-message.utils";
 import type { ReactElement } from "react";
 
 import { CapabilityNoticeView } from "../../../../shared/components/capability-notice/capability-notice-view.component";
@@ -10,6 +12,7 @@ const toWholeNumber = (value: string): number => {
 };
 
 export const FanCurveView = ({
+  i18n,
   capability,
   policyFields, previewCapability, onPreview,
   columns,
@@ -20,20 +23,19 @@ export const FanCurveView = ({
 }: FanCurveViewProps): ReactElement => {
   return (
     <details className={styles.panel}>
-      <summary>Fan curve (configuration only)</summary>
+      <summary>{i18n.t("curve.title")}</summary>
 
       {!capability.available ? (
-        <CapabilityNoticeView reason={capability.reason} />
+        <CapabilityNoticeView i18n={i18n} reason={capability.reason} />
       ) : null}
 
       <p className={controls.hint}>
-        Every write needs authorization. Preview evaluates one sample without changing fan speeds.
-        Use 2–8 increasing temperatures per fan and nondecreasing speeds ending at 100%.
+        {i18n.t("curve.help")}
       </p>
       <div className={styles.columns}>
         {policyFields.map((field) => (
           <label key={field.label} className={controls.field}>
-            {field.label} · {field.value}
+            {field.label} · {i18n.number(field.value)}
             <input type="range" min={field.min} max={field.max} value={field.value}
               onChange={(event) => field.onChange(Number(event.target.value))} />
           </label>
@@ -42,9 +44,9 @@ export const FanCurveView = ({
 
       {errorMessage ? (
         <div role="alert">
-          <p className={controls.hint}>{errorMessage}</p>
+          <p className={controls.hint}><TechnicalTextView i18n={i18n} message={describeTechnical(i18n, errorMessage)} /></p>
           <button type="button" className={controls.button} onClick={onReload}>
-            Reload saved curve
+            {i18n.t("curve.reload")}
           </button>
         </div>
       ) : null}
@@ -56,7 +58,7 @@ export const FanCurveView = ({
             {column.points.map((point, index) => (
               <div key={index} className={styles.point}>
                 <label className={controls.field}>
-                  °C
+                  {i18n.t("curve.temperature")}
                   <input
                     type="number"
                     className={controls.input}
@@ -71,7 +73,7 @@ export const FanCurveView = ({
                   />
                 </label>
                 <label className={controls.field}>
-                  Fan %
+                  {i18n.t("curve.percent")}
                   <input
                     type="number"
                     className={controls.input}
@@ -90,7 +92,7 @@ export const FanCurveView = ({
                   className={controls.button}
                   onClick={() => column.onRemove(index)}
                 >
-                  Remove
+                  {i18n.t("curve.remove")}
                 </button>
               </div>
             ))}
@@ -99,7 +101,7 @@ export const FanCurveView = ({
               className={controls.button}
               onClick={column.onAdd}
             >
-              Add point
+              {i18n.t("curve.add")}
             </button>
           </fieldset>
         ))}
@@ -111,11 +113,11 @@ export const FanCurveView = ({
         disabled={isSaveDisabled}
         onClick={onSave}
       >
-        Save curve
+        {i18n.t("curve.save")}
       </button>
       {previewCapability?.available && (
         <button type="button" className={controls.button} disabled={isSaveDisabled} onClick={onPreview}>
-          Preview one sample
+          {i18n.t("curve.preview")}
         </button>
       )}
     </details>

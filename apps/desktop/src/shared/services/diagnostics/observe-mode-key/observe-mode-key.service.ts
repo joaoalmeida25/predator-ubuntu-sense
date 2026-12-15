@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../../utils/diagnostic-invoke.utils";
 
 
 export const observeModeKey = (): Promise<boolean> =>

@@ -7,9 +7,10 @@ import type { AppSidebarViewProps } from "./app-sidebar-view.types";
 export const AppSidebarView = ({
   activePage,
   brandMarkUrl,
-  deviceImageUrl,
+  navigationLabel,
+  deviceLabel,
   deviceName,
-  osLabel,
+  statusLabel,
   isConnected,
   navigationItems,
   onPageChange,
@@ -24,7 +25,7 @@ export const AppSidebarView = ({
         </div>
       </div>
 
-      <nav className={styles.navigation} aria-label="Primary navigation">
+      <nav className={styles.navigation} aria-label={navigationLabel}>
         {navigationItems.map((item) => {
           const isActive = item.id === activePage;
 
@@ -35,32 +36,25 @@ export const AppSidebarView = ({
               className={isActive ? styles.navItemActive : styles.navItem}
               onClick={() => onPageChange(item.id)}
               disabled={!item.isEnabled}
+              title={item.label}
+              aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
             >
               <span className={styles.navIcon} aria-hidden="true">
                 <NavIcon id={item.id} />
               </span>
               <span className={styles.navLabel}>{item.label}</span>
-              {item.statusLabel ? (
-                <span className={styles.navStatus}>{item.statusLabel}</span>
-              ) : null}
             </button>
           );
         })}
       </nav>
 
-      <section className={styles.deviceCard} aria-label="Current device">
-        <div className={styles.deviceGlow} />
-        <img className={styles.deviceImage} src={deviceImageUrl} alt="" />
+      <section className={styles.device} aria-label={deviceLabel}>
         <p className={styles.deviceName}>{deviceName}</p>
-        <div className={styles.osRow}>
-          <span className={styles.ubuntuDot} />
-          {osLabel}
-        </div>
-        <div className={isConnected ? styles.onlineRow : styles.offlineRow}>
+        <p className={isConnected ? styles.onlineRow : styles.offlineRow}>
           <span className={styles.onlineDot} />
-          {isConnected ? "Connected" : "Not connected"}
-        </div>
+          <span className={styles.statusLabel}>{statusLabel}</span>
+        </p>
       </section>
     </aside>
   );

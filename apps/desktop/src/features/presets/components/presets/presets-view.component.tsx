@@ -1,3 +1,7 @@
+import { TechnicalTextView } from "../../../../shared/components/technical-text/technical-text-view.component";
+import { getFeatureLabel } from "../../../../shared/i18n/label.utils";
+import { describeTechnical } from "../../../../shared/i18n/technical-message.utils";
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import type { ReactElement } from "react";
 
 import { PanelCardView } from "../../../../shared/components/panel-card/panel-card-view.component";
@@ -10,21 +14,22 @@ import {
 import styles from "./presets.module.css";
 import type { PresetsViewProps } from "./presets-view.types";
 
-const getStepOutcome = (step: PresetApplyStep): string => {
+const getStepOutcome = (i18n: Translator, step: PresetApplyStep): string => {
   if (step.success) {
-    return "Applied";
+    return i18n.t("presets.outcome.applied");
   }
 
-  if (step.message.startsWith("UNSUPPORTED:")) return "Unsupported";
+  if (step.message.startsWith("UNSUPPORTED:")) return i18n.t("presets.outcome.unsupported");
 
   if (isMutationUncertainMessage(step.message)) {
-    return "Outcome unknown";
+    return i18n.t("presets.outcome.unknown");
   }
 
-  return step.message.startsWith(SKIPPED_PREFIX) ? "Skipped" : "Failed";
+  return step.message.startsWith(SKIPPED_PREFIX) ? i18n.t("presets.outcome.skipped") : i18n.t("presets.outcome.failed");
 };
 
 export const PresetsView = ({
+  i18n,
   items,
   isLoading,
   loadError,
@@ -40,42 +45,40 @@ export const PresetsView = ({
   return (
     <div className={styles.grid}>
       <div className={styles.column}>
-        <PanelCardView title="Saved Presets">
+        <PanelCardView title={i18n.t("presets.saved")}>
           {loadError ? (
             <div role="alert">
-              <p className={styles.error}>{loadError}</p>
+              <p className={styles.error}><TechnicalTextView i18n={i18n} message={describeTechnical(i18n, loadError)} /></p>
               {items.length > 0 ? (
                 <p className={styles.warning}>
-                  This list may be out of date. Apply is disabled until it
-                  reloads.
+                  {i18n.t("presets.listStale")}
                 </p>
               ) : null}
               <button type="button" className={controls.button} onClick={onReload}>
-                Retry
+                {i18n.t("common.retry")}
               </button>
             </div>
           ) : null}
           {isStorageUncertain ? (
             <p className={styles.warning} role="alert">
-              The last preset change is unconfirmed. Saving and deleting are
-              blocked until the list reloads.
+              {i18n.t("presets.unconfirmed")}
             </p>
           ) : null}
           {notice ? (
             <div role="alert">
-              <p className={styles.warning}>{notice}</p>
+              <p className={styles.warning}><TechnicalTextView i18n={i18n} message={describeTechnical(i18n, notice)} /></p>
               <button
                 type="button"
                 className={controls.button}
                 onClick={onDismissNotice}
               >
-                Dismiss
+                {i18n.t("common.dismiss")}
               </button>
             </div>
           ) : null}
-          {isLoading ? <p className={controls.hint}>Loading presets…</p> : null}
+          {isLoading ? <p className={controls.hint}>{i18n.t("presets.loading")}</p> : null}
           {!isLoading && !loadError && items.length === 0 ? (
-            <p className={controls.hint}>No presets saved yet.</p>
+            <p className={controls.hint}>{i18n.t("presets.empty")}</p>
           ) : null}
 
           <ul className={styles.list}>
@@ -88,37 +91,36 @@ export const PresetsView = ({
                 ) : null}
                 {item.reminders && (
                   <details>
-                    <summary>Approve a session reminder</summary>
+                    <summary>{i18n.t("presets.reminder")}</summary>
                     <p className={controls.hint}>
-                      Replace the current reminder with this exact preset. Nothing is applied automatically.
-                      Login requires launch at login in Settings. Resume requires the app to stay open.
+                      {i18n.t("presets.reminderHelp")}
                     </p>
                     <div className={controls.actionRow}>
                       <button type="button" className={controls.button}
                         disabled={item.reminders.disabled || !item.reminders.launch}
-                        onClick={() => item.reminders?.approve(true, false)}>Login only</button>
+                        onClick={() => item.reminders?.approve(true, false)}>{i18n.t("presets.reminderLogin")}</button>
                       <button type="button" className={controls.button}
                         disabled={item.reminders.disabled}
-                        onClick={() => item.reminders?.approve(false, true)}>Resume only</button>
+                        onClick={() => item.reminders?.approve(false, true)}>{i18n.t("presets.reminderResume")}</button>
                       <button type="button" className={controls.button}
                         disabled={item.reminders.disabled || !item.reminders.launch}
-                        onClick={() => item.reminders?.approve(true, true)}>Both</button>
+                        onClick={() => item.reminders?.approve(true, true)}>{i18n.t("presets.reminderBoth")}</button>
                     </div>
                   </details>
                 )}
                 {item.isReviewRequired ? (
                   <div className={controls.actionRow}>
                     <span className={styles.warning}>
-                      Changed since you last viewed it.
+                      {i18n.t("presets.changed")}
                     </span>
                     <button
                       type="button"
                       className={controls.button}
-                      aria-label={`Confirm review of preset ${item.name}`}
+                      aria-label={i18n.t("presets.reviewNamed", { name: item.name })}
                       disabled={item.isReviewDisabled}
                       onClick={item.onConfirmReview}
                     >
-                      I have reviewed it
+                      {i18n.t("presets.reviewed")}
                     </button>
                   </div>
                 ) : null}
@@ -126,19 +128,19 @@ export const PresetsView = ({
                   <button
                     type="button"
                     className={controls.buttonPrimary}
-                    aria-label={`${item.applyLabel}: preset ${item.name}`}
+                    aria-label={i18n.t("presets.applyNamed", { action: item.applyLabel, name: item.name })}
                     disabled={item.isApplyDisabled}
                     onClick={item.onApply}
                   >
-                    {item.isApplying ? "Applying…" : item.applyLabel}
+                    {item.isApplying ? i18n.t("common.applying") : item.applyLabel}
                   </button>
                   <button
                     type="button"
                     className={controls.button}
-                    aria-label={`Edit preset ${item.name}`}
+                    aria-label={i18n.t("presets.editNamed", { name: item.name })}
                     onClick={item.onEdit}
                   >
-                    Edit
+                    {i18n.t("presets.editAction")}
                   </button>
                   {item.isConfirmingDelete ? (
                     <>
@@ -148,25 +150,25 @@ export const PresetsView = ({
                         disabled={isDeleteDisabled}
                         onClick={item.onConfirmDelete}
                       >
-                        {item.isDeleting ? "Deleting…" : "Confirm delete"}
+                        {item.isDeleting ? i18n.t("presets.deleting") : i18n.t("presets.confirmDelete")}
                       </button>
                       <button
                         type="button"
                         className={controls.button}
                         onClick={item.onCancelDelete}
                       >
-                        Cancel
+                        {i18n.t("common.cancel")}
                       </button>
                     </>
                   ) : (
                     <button
                       type="button"
                       className={controls.buttonDanger}
-                      aria-label={`Delete preset ${item.name}`}
+                      aria-label={i18n.t("presets.deleteNamed", { name: item.name })}
                       disabled={isDeleteDisabled}
                       onClick={item.onRequestDelete}
                     >
-                      Delete
+                      {i18n.t("presets.delete")}
                     </button>
                   )}
                 </div>
@@ -176,13 +178,13 @@ export const PresetsView = ({
         </PanelCardView>
 
         {applyReport ? (
-          <PanelCardView title="Last Apply" label={applyReport.presetName}>
+          <PanelCardView title={i18n.t("presets.lastApply")} label={applyReport.presetName}>
             {applyReport.error ? (
-              <p className={styles.error}>{applyReport.error}</p>
+              <p className={styles.error}><TechnicalTextView i18n={i18n} message={describeTechnical(i18n, applyReport.error)} /></p>
             ) : null}
             {applyReport.result ? (
               <>
-                <p className={controls.hint}>{applyReport.result.message}</p>
+                <p className={controls.hint}><TechnicalTextView i18n={i18n} message={describeTechnical(i18n, applyReport.result.message)} /></p>
                 <ul className={styles.steps}>
                   {applyReport.result.steps.map((step, index) => (
                     <li
@@ -190,9 +192,9 @@ export const PresetsView = ({
                       className={step.success ? styles.success : styles.failure}
                     >
                       <strong>
-                        {getStepOutcome(step)}: {step.feature}
+                        {getStepOutcome(i18n, step)}: {getFeatureLabel(i18n, step.feature)}
                       </strong>
-                      <span>{step.message}</span>
+                      <span><TechnicalTextView i18n={i18n} message={describeTechnical(i18n, step.message)} /></span>
                     </li>
                   ))}
                 </ul>
@@ -204,7 +206,7 @@ export const PresetsView = ({
                 className={controls.button}
                 onClick={onDismissReport}
               >
-                Dismiss report
+                {i18n.t("presets.dismissReport")}
               </button>
             </div>
           </PanelCardView>

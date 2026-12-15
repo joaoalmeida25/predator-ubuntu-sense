@@ -1,31 +1,81 @@
-export const NOT_AVAILABLE = "Not available";
+import type { Translator } from "../i18n/translator.utils.ts";
 
-const isKnownNumber = (value: number | null): value is number => {
-  return value !== null && Number.isFinite(value);
+export const isKnownNumber = (
+  value: number | null | undefined,
+): value is number => {
+  return typeof value === "number" && Number.isFinite(value);
 };
 
-export const formatText = (value: string | null): string => {
-  return value?.trim() ? value : NOT_AVAILABLE;
+const formatKnown = (
+  i18n: Translator,
+  value: number | null,
+  format: (value: number) => string,
+): string => {
+  return isKnownNumber(value) ? format(value) : i18n.t("common.notAvailable");
 };
 
-export const formatPercent = (value: number | null): string => {
-  return isKnownNumber(value) ? `${Math.round(value)}%` : NOT_AVAILABLE;
+export const formatText = (i18n: Translator, value: string | null): string => {
+  return value?.trim() ? value : i18n.t("common.notAvailable");
 };
 
-export const formatTemperature = (value: number | null): string => {
-  return isKnownNumber(value) ? `${Math.round(value)} °C` : NOT_AVAILABLE;
+export const formatPercent = (
+  i18n: Translator,
+  value: number | null,
+): string => {
+  return formatKnown(i18n, value, (known) =>
+    i18n.number(Math.round(known) / 100, { style: "percent" }),
+  );
 };
 
-export const formatRpm = (value: number | null): string => {
-  return isKnownNumber(value) ? `${Math.round(value)} RPM` : NOT_AVAILABLE;
+export const formatTemperature = (
+  i18n: Translator,
+  value: number | null,
+): string => {
+  return formatKnown(i18n, value, (known) =>
+    i18n.number(Math.round(known), {
+      style: "unit",
+      unit: "celsius",
+      unitDisplay: "short",
+    }),
+  );
 };
 
-export const formatBytes = (value: number | null): string => {
+export const formatRpm = (i18n: Translator, value: number | null): string => {
+  return formatKnown(
+    i18n,
+    value,
+    (known) => `${i18n.number(Math.round(known))} RPM`,
+  );
+};
+
+export const formatWatts = (i18n: Translator, value: number | null): string => {
+  return formatKnown(
+    i18n,
+    value,
+    (known) => `${i18n.number(known, { maximumFractionDigits: 1 })} W`,
+  );
+};
+
+export const formatFrequency = (
+  i18n: Translator,
+  megahertz: number | null,
+): string => {
+  return formatKnown(i18n, megahertz, (known) =>
+    known >= 1000
+      ? `${i18n.number(known / 1000, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })} GHz`
+      : `${i18n.number(Math.round(known))} MHz`,
+  );
+};
+
+export const formatBytes = (i18n: Translator, value: number | null): string => {
   if (!isKnownNumber(value) || value < 0) {
-    return NOT_AVAILABLE;
+    return i18n.t("common.notAvailable");
   }
 
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
   let amount = value;
   let unitIndex = 0;
 
@@ -34,7 +84,28 @@ export const formatBytes = (value: number | null): string => {
     unitIndex += 1;
   }
 
-  return `${amount.toFixed(unitIndex < 3 ? 0 : 1)} ${units[unitIndex]}`;
+  const digits = unitIndex < 3 ? 0 : 1;
+
+  return `${i18n.number(amount, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })} ${units[unitIndex]}`;
+};
+
+// "x of y", or the part that is known.
+export const formatUsage = (
+  i18n: Translator,
+  used: number | null,
+  total: number | null,
+): string => {
+  if (used !== null && total !== null) {
+    return i18n.t("metric.usedOfTotal", {
+      used: formatBytes(i18n, used),
+      total: formatBytes(i18n, total),
+    });
+  }
+
+  return formatBytes(i18n, total);
 };
 
 export const getRatioPercent = (

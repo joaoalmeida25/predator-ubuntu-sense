@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../../utils/diagnostic-invoke.utils";
 
 import type { Preset } from "../../../types/preset.type";
 import type { ActionResult } from "../../../types/action-result.type";

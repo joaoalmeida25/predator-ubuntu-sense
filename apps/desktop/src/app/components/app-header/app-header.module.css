@@ -1,48 +1,43 @@
 .header {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--z-header);
   display: flex;
-  min-height: 56px;
+  min-height: 52px;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 0 24px;
+  padding: 0 var(--spacing-page-x);
   border-bottom: 1px solid var(--color-border);
-  background: rgba(1, 3, 12, 0.72);
-  backdrop-filter: blur(24px);
+  background: var(--color-bg);
 }
 
 .breadcrumb,
 .statusArea {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
 .breadcrumb span {
   color: var(--color-dim);
-  font-size: 11px;
-  font-weight: 950;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.breadcrumb span::after {
+  margin-left: 10px;
+  color: var(--color-border-strong);
+  content: "/";
 }
 
 .breadcrumb strong {
   color: var(--color-text);
-  font-size: 14px;
-  font-weight: 950;
-}
-
-.breadcrumb span::after {
-  display: inline-block;
-  width: 1px;
-  height: 18px;
-  margin-left: 12px;
-  vertical-align: middle;
-  background: var(--color-border);
-  content: "";
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
+  white-space: nowrap;
 }
 
 .modeChip,
@@ -50,34 +45,30 @@
 .osChip {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 7px 11px;
+  border-radius: var(--radius-pill);
+  padding: 5px 11px;
   color: var(--color-text);
-  background: rgba(255, 255, 255, 0.032);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
-  font-size: 12px;
-  font-weight: 820;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
 .modeIndicator,
 .runtimeIndicator,
 .runtimeIndicatorInactive {
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 
 .modeIndicator {
-  border: 3px solid var(--color-purple-strong);
-  box-shadow: 0 0 16px rgba(167, 100, 255, 0.58);
+  background: var(--color-accent);
 }
 
 .runtimeIndicator {
   background: var(--color-green);
-  box-shadow: 0 0 14px rgba(32, 233, 140, 0.58);
 }
 
 .runtimeIndicatorInactive {

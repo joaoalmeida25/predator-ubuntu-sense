@@ -1,3 +1,4 @@
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import type { Capability } from "../../../../shared/types/control-snapshot.type";
 import type { FanCurvePoint } from "../../../../shared/types/fan-curve.type";
 
@@ -11,6 +12,7 @@ export interface FanCurveColumn {
 }
 
 export interface FanCurveViewProps {
+  i18n: Translator;
   capability: Capability;
   previewCapability: Capability | undefined;
   onPreview: () => void;

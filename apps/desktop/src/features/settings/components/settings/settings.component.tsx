@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 
 import { PageLayoutView } from "../../../../shared/components/page-layout/page-layout-view.component";
 import { useControlCenter } from "../../../../shared/context/control-center/control-center.context";
-import { NOT_AVAILABLE } from "../../../../shared/utils/format.utils";
+import { describeReason } from "../../../../shared/i18n/technical-message.utils";
 import {
   MAX_POLL_INTERVAL_SECONDS,
   MIN_POLL_INTERVAL_SECONDS,
@@ -13,44 +13,46 @@ import { buildDiagnosticsReport } from "../../utils/diagnostics-report.utils";
 import { SettingsView } from "./settings-view.component";
 
 const capabilityLabels = {
-  performanceProfile: "Performance profile",
-  fanMode: "Fan mode",
-  fanManual: "Manual fan speeds",
-  fanCurve: "Fan curve runtime",
-  fanCurvePreview: "Single-sample curve preview",
-  lighting: "Keyboard lighting",
-  lidLighting: "Cover static color",
-  lightingProbe: "Target probes",
-  batteryCalibration: "Battery calibration",
-  gpuMux: "GPU MUX",
-  modeKey: "Mode key observation",
-  predatorSenseKey: "PredatorSense key",
-  batteryLimiter: "Battery limiter",
-  bootSound: "Boot sound",
-  backlightTimeout: "Backlight timeout",
-  lcdOverride: "LCD override",
-  usbCharging: "USB charging",
+  performanceProfile: "capability.performanceProfile",
+  fanMode: "capability.fanMode",
+  fanManual: "capability.fanManual",
+  fanCurve: "capability.fanCurve",
+  fanCurvePreview: "capability.fanCurvePreview",
+  lighting: "capability.lighting",
+  lidLighting: "capability.lidLighting",
+  lightingProbe: "capability.lightingProbe",
+  batteryCalibration: "capability.batteryCalibration",
+  gpuMux: "capability.gpuMux",
+  modeKey: "capability.modeKey",
+  predatorSenseKey: "capability.predatorSenseKey",
+  batteryLimiter: "capability.batteryLimiter",
+  bootSound: "capability.bootSound",
+  backlightTimeout: "capability.backlightTimeout",
+  lcdOverride: "capability.lcdOverride",
+  usbCharging: "capability.usbCharging",
 } as const;
 
 const runtimeLabels = {
-  holdStatus: "Hardware write hold",
-  platformProfileUsable: "Validated platform profile provider",
-  hotkeyDeviceAvailable: "Acer EC HID identity and node",
-  wmiHotkeysAvailable: "WMI hotkey metadata",
-  linuwuLoaded: "Linuwu module loaded",
-  platformProfileAvailable: "Platform profile interface",
-  nitroSenseAvailable: "NitroSense interface",
-  predatorSenseAvailable: "PredatorSense interface",
-  eneRgbAvailable: "ENE HID identity and node",
-  acerRgbAvailable: "Acer RGB tooling",
-  acerRgbDeviceAvailable: "Acer RGB device",
-  acerRgbdActive: "acer-rgbd service active",
-  damxDaemonActive: "DAMX daemon active",
+  holdStatus: "runtime.holdStatus",
+  platformProfileUsable: "runtime.platformProfileUsable",
+  hotkeyDeviceAvailable: "runtime.hotkeyDeviceAvailable",
+  wmiHotkeysAvailable: "runtime.wmiHotkeysAvailable",
+  linuwuLoaded: "runtime.linuwuLoaded",
+  platformProfileAvailable: "runtime.platformProfileAvailable",
+  nitroSenseAvailable: "runtime.nitroSenseAvailable",
+  predatorSenseAvailable: "runtime.predatorSenseAvailable",
+  eneRgbAvailable: "runtime.eneRgbAvailable",
+  acerRgbAvailable: "runtime.acerRgbAvailable",
+  acerRgbDeviceAvailable: "runtime.acerRgbDeviceAvailable",
+  acerRgbdActive: "runtime.acerRgbdActive",
+  damxDaemonActive: "runtime.damxDaemonActive",
 } as const;
 
 export const Settings = (): ReactElement => {
   const {
+    i18n,
     session,
+    feedback,
     snapshotState,
     preferencesState,
     pendingAction,
@@ -59,7 +61,7 @@ export const Settings = (): ReactElement => {
     refreshManually,
     reloadPreferences,
   } = useControlCenter();
-  const { intervalValue, validationMessage, setIntervalValue, submit } =
+  const { intervalValue, language, setLanguage, validationMessage, setIntervalValue, submit } =
     usePreferencesForm();
   const {
     recovery, observe,
@@ -70,10 +72,12 @@ export const Settings = (): ReactElement => {
     reloadRawStatus,
   } = useDiagnostics();
   const snapshot = snapshotState.data;
+  const panelGpu = snapshot?.display.internalPanelGpu;
   const report = buildDiagnosticsReport(
     snapshotState,
     appVersion,
     hardwareHold,
+    feedback?.message,
   );
 
   const capabilityItems = snapshot
@@ -83,10 +87,10 @@ export const Settings = (): ReactElement => {
 
         return {
           id,
-          label,
+          label: i18n.t(label),
           value: capability.available
-            ? "Available"
-            : capability.reason ?? "Unavailable",
+            ? i18n.t("common.available")
+            : describeReason(i18n, capability.reason).text,
         };
       })
     : [];
@@ -98,18 +102,26 @@ export const Settings = (): ReactElement => {
           : null;
         return {
           id,
-          label,
-          value: typeof value === "string" ? value : value == null ? "Unknown" : value ? "Yes" : "No",
+          label: i18n.t(label),
+          value: value === "clear" || value === "held" ? i18n.t(`runtime.hold.${value}`)
+            : i18n.t(value == null ? "common.unknown" : value ? "common.yes" : "common.no"),
         };
       })
     : [];
 
   return (
     <PageLayoutView
-      title="Settings"
-      description="Preferences, system capabilities and diagnostics."
+      title={i18n.t("nav.settings")}
+      description={i18n.t("settings.description")}
     >
       <SettingsView
+        i18n={i18n}
+        language={language}
+        onLanguageChange={setLanguage}
+        capabilitySummary={snapshot ? i18n.t("settings.capabilitySummary", {
+          available: Object.values(snapshot.capabilities).filter(({ available }) => available).length,
+          total: Object.keys(snapshot.capabilities).length,
+        }) : i18n.t("common.notAvailable")}
         sessionStatus={session.state.data}
         sessionError={session.state.error ?? session.state.data?.error ?? null}
         sessionBusy={pendingAction !== null}
@@ -133,8 +145,8 @@ export const Settings = (): ReactElement => {
           pendingAction !== null
         }
         isSaving={pendingAction === "preferences"}
-        appVersion={appVersion ?? NOT_AVAILABLE}
-        runtimeItems={[{ id: "panel", label: "Internal panel GPU", value: snapshot?.display.internalPanelGpu ?? NOT_AVAILABLE }, ...runtimeItems]}
+        appVersion={appVersion ?? i18n.t("common.notAvailable")}
+        runtimeItems={[{ id: "panel", label: i18n.t("runtime.internalPanelGpu"), value: panelGpu === "integrated" || panelGpu === "discrete" ? i18n.t(`runtime.${panelGpu}`) : panelGpu ?? i18n.t("common.notAvailable") }, ...runtimeItems]}
         capabilityItems={capabilityItems}
         diagnostics={snapshot?.diagnostics ?? []}
         rawStatus={rawStatusState.data}

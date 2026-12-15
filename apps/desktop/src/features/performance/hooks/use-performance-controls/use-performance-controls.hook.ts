@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { confirmProfile } from "../../../../shared/utils/write-preflight.utils";
 import { useControlCenter } from "../../../../shared/context/control-center/control-center.context";
 import { setFanMode } from "../../../../shared/services/fan/set-fan-mode/set-fan-mode.service";
 import { setPerformanceProfile } from "../../../../shared/services/performance/set-performance-profile/set-performance-profile.service";
@@ -15,15 +14,13 @@ export const usePerformanceControls = (): UsePerformanceControlsResult => {
       const current = snapshotState.data;
       if (!canWrite || !current?.capabilities.performanceProfile.available ||
           !current.performance.profiles.some((choice) => choice.id === profile.id)) return;
-      const confirmation = confirmProfile(profile.id, (message) => window.confirm(message));
-      if (!confirmation) return;
       await runAction({
         key: `profile:${profile.id}`,
         isHardwareWrite: true,
-        action: () => setPerformanceProfile(profile.id, confirmation),
+        action: () => setPerformanceProfile(profile.id, profile.id),
         describe: (output) => ({
           tone: "success",
-          message: output.trim() || `${profile.label} profile applied.`,
+          message: output,
         }),
       });
     },

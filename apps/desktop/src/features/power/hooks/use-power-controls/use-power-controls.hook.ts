@@ -1,3 +1,5 @@
+import { getUsbChargingLabel } from "../../../../shared/i18n/label.utils";
+import { describeReadback } from "../../../../shared/utils/readback.utils";
 import { setBatteryCalibration } from "../../../../shared/services/power/set-battery-calibration/set-battery-calibration.service";
 import { useCallback, useEffect, useState } from "react";
 
@@ -24,7 +26,7 @@ const settingServices: Record<
 };
 
 export const usePowerControls = (): UsePowerControlsResult => {
-  const { runAction, snapshotState, canWrite } = useControlCenter();
+  const { runAction, snapshotState, canWrite, i18n, readLatest } = useControlCenter();
   const power = snapshotState.data?.power;
   const telemetry = snapshotState.data?.telemetry;
   const capabilities = snapshotState.data?.capabilities;
@@ -44,7 +46,12 @@ export const usePowerControls = (): UsePowerControlsResult => {
       key: "calibration",
       isHardwareWrite: true,
       action: () => setBatteryCalibration(running, running ? "start-battery-calibration" : null),
-      describe: ({ message }) => ({ tone: "success", message }),
+      describe: ({ message }) => ({ tone: "info", message }),
+      confirm: ({ message }) => describeReadback({
+        message, name: "power.calibration", requested: running,
+        reported: readLatest()?.power.batteryCalibration,
+        format: (value) => ({ key: value ? "power.calibration.running" : "power.calibration.idle" }),
+      }),
     });
   };
 
@@ -54,10 +61,15 @@ export const usePowerControls = (): UsePowerControlsResult => {
         key: `${settingId}:${enabled ? "on" : "off"}`,
         isHardwareWrite: true,
         action: () => settingServices[settingId](enabled),
-        describe: (result) => ({ tone: "success", message: result.message }),
+        confirm: ({ message }) => describeReadback({
+          message, name: `setting.${settingId}`, requested: enabled,
+          reported: readLatest()?.power[settingId],
+          format: (value) => ({ key: value ? "common.enabled" : "common.disabled" }),
+        }),
+        describe: ({ message }) => ({ tone: "info", message }),
       });
     },
-    [runAction],
+    [runAction, readLatest],
   );
 
   const setUsbChargingLevel = useCallback(
@@ -66,10 +78,15 @@ export const usePowerControls = (): UsePowerControlsResult => {
         key: `usbCharging:${level}`,
         isHardwareWrite: true,
         action: () => setUsbCharging(level),
-        describe: (result) => ({ tone: "success", message: result.message }),
+        confirm: ({ message }) => describeReadback({
+          message, name: "setting.usbCharging", requested: level,
+          reported: readLatest()?.power.usbCharging,
+          format: (value) => getUsbChargingLabel(i18n, value),
+        }),
+        describe: ({ message }) => ({ tone: "info", message }),
       });
     },
-    [runAction],
+    [runAction, readLatest, i18n],
   );
 
   return { confirmed, setConfirmed, calibrate, setPowerSetting, setUsbChargingLevel };

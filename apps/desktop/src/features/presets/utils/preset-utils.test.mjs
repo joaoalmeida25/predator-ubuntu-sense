@@ -116,7 +116,7 @@ test("extended fields are reviewed, including zero and unsupported steps", () =>
   assert.deepEqual(getPresetSupport(row, snapshot).reviewedFeatures, ["lighting.keyboard.zone.3", "usbCharging"]);
   assert.match(describePreset(row), /CPU 56% GPU 67%/);
   assert.match(describePreset(row), /Zone 3 #010203 at 40%/);
-  assert.match(describePreset(row), /USB charging off/);
+  assert.match(describePreset(row), /USB charging Off/);
   assert.match(getDraftError({ ...row, fanMode: "max" }), /fan mode/);
   assert.match(getDraftError({ ...row, keyboardEffect: { effect: "wave" } }), /zones/);
 });

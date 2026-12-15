@@ -1,40 +1,26 @@
 import type { ReactElement } from "react";
 
+import { describeFeedback } from "../../i18n/feedback-text.utils";
 import controls from "../../styles/controls.module.css";
+import { TechnicalTextView } from "../technical-text/technical-text-view.component";
 import styles from "./action-feedback.module.css";
 import type { ActionFeedbackViewProps } from "./action-feedback-view.types";
 
 export const ActionFeedbackView = ({
-  isPending,
+  i18n,
   feedback,
   onDismiss,
 }: ActionFeedbackViewProps): ReactElement => {
-  const visibleFeedback = isPending ? null : feedback;
-
-  // Both live regions stay mounted so screen readers announce new messages.
+  const isUrgent = feedback.tone === "error" || feedback.tone === "warning";
   return (
-    <div className={styles.region}>
-      <div role="status">
-        {isPending ? <div className={styles.toast}>Applying…</div> : null}
-        {visibleFeedback?.tone === "success" ? (
-          <div className={`${styles.toast} ${styles.success}`}>
-            <span>{visibleFeedback.message}</span>
-            <button type="button" className={controls.button} onClick={onDismiss}>
-              Dismiss
-            </button>
-          </div>
-        ) : null}
-      </div>
-      <div role="alert">
-        {visibleFeedback?.tone === "error" ? (
-          <div className={`${styles.toast} ${styles.error}`}>
-            <span>{visibleFeedback.message}</span>
-            <button type="button" className={controls.button} onClick={onDismiss}>
-              Dismiss
-            </button>
-          </div>
-        ) : null}
-      </div>
+    <div className={`${styles.notice} ${styles[feedback.tone]}`} role={isUrgent ? "alert" : "status"}>
+      <TechnicalTextView
+        i18n={i18n}
+        message={describeFeedback(i18n, feedback)}
+      />
+      <button type="button" className={controls.button} onClick={onDismiss}>
+        {i18n.t("common.dismiss")}
+      </button>
     </div>
   );
 };

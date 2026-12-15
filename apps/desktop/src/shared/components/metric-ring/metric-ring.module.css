@@ -3,45 +3,45 @@
   min-width: 0;
   align-items: center;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   text-align: center;
 }
 
 .ring {
   display: grid;
-  width: 84px;
-  height: 84px;
+  width: 104px;
+  height: 104px;
   place-items: center;
   border-radius: 50%;
   background:
-    radial-gradient(circle at center, rgba(3, 6, 18, 0.98) 0 56%, transparent 57%),
-    conic-gradient(currentColor var(--metric-progress), rgba(255, 255, 255, 0.09) 0);
-  box-shadow: 0 0 22px color-mix(in srgb, currentColor 26%, transparent);
+    radial-gradient(circle at center, var(--color-panel) 0 62%, transparent 63%),
+    conic-gradient(currentColor var(--metric-progress), var(--color-track) 0);
 }
 
 .value,
 .valueUnknown {
-  max-width: 68px;
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 950;
+  max-width: 76px;
+  color: var(--color-text);
+  font-size: var(--font-size-value);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-strong);
   line-height: 1.1;
 }
 
 .valueUnknown {
-  color: var(--color-muted);
-  font-size: 10px;
+  color: var(--color-dim);
+  font-size: var(--font-size-xs);
 }
 
 .metric strong {
   color: var(--color-text);
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
 }
 
 .metric small {
   color: var(--color-muted);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .cyan {

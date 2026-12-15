@@ -18,7 +18,7 @@ import type {
 
 // Edits and saves the configuration only. It never writes to hardware.
 export const useFanCurve = (): UseFanCurveResult => {
-  const { runAction } = useControlCenter();
+  const { runAction, i18n } = useControlCenter();
   const [curveState, setCurveState] = useState<AsyncState<FanCurve>>({
     status: "loading",
     data: null,
@@ -123,6 +123,7 @@ export const useFanCurve = (): UseFanCurveResult => {
       describe: () => ({
         tone: "success",
         message: "Fan curve saved. It does not control the fans.",
+        localized: { key: "curve.saved" },
       }),
     });
   }, [curveState, runAction]);
@@ -144,6 +145,12 @@ export const useFanCurve = (): UseFanCurveResult => {
           ? `Preview only · ${phase} (${reason}) · ${proposed.cpu === 0 && proposed.gpu === 0
             ? "automatic" : `CPU ${proposed.cpu}% GPU ${proposed.gpu}%`}. No write.`
           : "Preview halted. Review the hardware hold in Settings.",
+        localized: proposed ? {
+          key: "curve.previewResult",
+          params: { value: proposed.cpu === 0 && proposed.gpu === 0
+            ? { key: "common.automatic" }
+            : i18n.t("performance.fanPair", { cpu: proposed.cpu, gpu: proposed.gpu }) },
+        } : { key: "curve.previewHalted" },
       }),
     });
   };

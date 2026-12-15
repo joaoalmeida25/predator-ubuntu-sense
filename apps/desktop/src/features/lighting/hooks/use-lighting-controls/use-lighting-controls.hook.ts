@@ -34,7 +34,11 @@ export const useLightingControls = (): UseLightingControlsResult => {
         key: `lighting:${deviceId}`,
         isHardwareWrite: true,
         action: () => setLighting(deviceId, color, brightness),
-        describe: (result) => ({ tone: "success", message: result.message }),
+        describe: (result) => ({
+        tone: "info",
+        message: result.message,
+        localized: { key: "lighting.accepted" },
+      }),
       });
     },
     [runAction],

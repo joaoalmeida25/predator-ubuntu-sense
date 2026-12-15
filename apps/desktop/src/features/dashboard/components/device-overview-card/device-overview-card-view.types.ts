@@ -5,8 +5,8 @@ export interface DeviceOverviewSpec {
 }
 
 export interface DeviceOverviewCardViewProps {
+  title: string;
   deviceImageUrl: string;
-  model: string;
   name: string;
   specs: DeviceOverviewSpec[];
 }

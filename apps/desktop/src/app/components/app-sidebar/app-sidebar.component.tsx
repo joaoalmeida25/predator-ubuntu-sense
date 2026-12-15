@@ -1,7 +1,6 @@
 import type { ReactElement } from "react";
 
 import predatorMarkUrl from "../../../assets/brand/predator-ubuntu-mark.svg";
-import laptopThumbUrl from "../../../assets/device/predator-laptop-thumb.webp";
 import { useControlCenter } from "../../../shared/context/control-center/control-center.context";
 import { appNavigationItems } from "../../app-navigation.config";
 import type { AppPageId } from "../../app.types";
@@ -16,18 +15,31 @@ export const AppSidebar = ({
   activePage,
   onPageChange,
 }: AppSidebarProps): ReactElement => {
-  const { snapshotState } = useControlCenter();
-  const system = snapshotState.data?.system;
+  const { i18n, snapshotState } = useControlCenter();
+  const isConnected = snapshotState.status === "success";
 
   return (
     <AppSidebarView
       activePage={activePage}
       brandMarkUrl={predatorMarkUrl}
-      deviceImageUrl={laptopThumbUrl}
-      deviceName={system?.model ?? "Model not available"}
-      osLabel={system?.osVersion ?? "OS not available"}
-      isConnected={snapshotState.status === "success"}
-      navigationItems={appNavigationItems}
+      navigationLabel={i18n.t("nav.label")}
+      deviceLabel={i18n.t("shell.device")}
+      deviceName={
+        snapshotState.data?.system.model ?? i18n.t("shell.modelUnknown")
+      }
+      statusLabel={i18n.t(
+        isConnected
+          ? "shell.live"
+          : snapshotState.data
+            ? "shell.stale"
+            : "shell.offline",
+      )}
+      isConnected={isConnected}
+      navigationItems={appNavigationItems.map((item) => ({
+        id: item.id,
+        label: i18n.t(item.labelKey),
+        isEnabled: item.isEnabled,
+      }))}
       onPageChange={onPageChange}
     />
   );

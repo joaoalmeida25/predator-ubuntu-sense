@@ -18,7 +18,7 @@ export const App = (): ReactElement => {
       <AppLayout activePage={activePage} onPageChange={setActivePage}>
         {activePage === "dashboard" ? <Dashboard /> : null}
         {activePage === "performance" ? <Performance /> : null}
-        {activePage === "lighting" ? <Lighting /> : null}
+        <Lighting isActive={activePage === "lighting"} />
         {activePage === "power" ? <Power /> : null}
         {activePage === "presets" ? <Presets /> : null}
         {activePage === "settings" ? <Settings /> : null}

@@ -5,6 +5,7 @@ import controls from "../../../../shared/styles/controls.module.css";
 import type { FanControlViewProps } from "./fan-control-view.types";
 
 export const FanControlView = ({
+  i18n,
   settingLabel,
   capability,
   minPercent,
@@ -18,11 +19,11 @@ export const FanControlView = ({
 }: FanControlViewProps): ReactElement => {
   return (
     <>
-      <p className={controls.hint}>Driver-reported setting: {settingLabel}</p>
+      <p className={controls.hint}>{i18n.t("performance.fanSetting")}: {settingLabel}</p>
       {capability.available ? (
         <>
           <label className={controls.field}>
-            CPU fan: {cpu}%
+            {i18n.t("performance.cpuFan")}: {i18n.number(cpu / 100, { style: "percent" })}
             <input
               type="range"
               min={minPercent}
@@ -33,7 +34,7 @@ export const FanControlView = ({
             />
           </label>
           <label className={controls.field}>
-            GPU fan: {gpu}%
+            {i18n.t("performance.gpuFan")}: {i18n.number(gpu / 100, { style: "percent" })}
             <input
               type="range"
               min={minPercent}
@@ -49,14 +50,14 @@ export const FanControlView = ({
             disabled={isDisabled}
             onClick={onApply}
           >
-            {isPending ? "Applying…" : "Set manual speeds"}
+            {isPending ? i18n.t("common.applying") : i18n.t("performance.setManual")}
           </button>
           <p className={controls.hint}>
-            Manual speeds may persist. Prepare independent recovery first. Request auto when finished. A hold blocks auto too. See Settings for recovery.
+            {i18n.t("performance.manualWarning")}
           </p>
         </>
       ) : (
-        <CapabilityNoticeView reason={capability.reason} />
+        <CapabilityNoticeView i18n={i18n} reason={capability.reason} />
       )}
     </>
   );

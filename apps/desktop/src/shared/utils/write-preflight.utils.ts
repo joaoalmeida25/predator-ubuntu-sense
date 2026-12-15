@@ -1,11 +1,13 @@
+import { enUS } from "../i18n/en-us.dictionary.ts";
+import { englishTranslator, type Translator } from "../i18n/translator.utils.ts";
 import type { RuntimeState } from "../types/control-snapshot.type";
 import { getProfileLabel } from "./profile-label.utils.ts";
 
 // Covers an unknown status and a possible earlier pending operation. It never
 // states that a write happened or that none did.
-export const HOLD_BANNER_GUIDANCE =
-  "Do not retry. The hold status may be unknown, or an earlier operation may still be pending or complete. This does not show that a write happened. Check Settings and request administrator review.";
+export const HOLD_BANNER_GUIDANCE = enUS["hold.guidance"];
 
+// Returns a canonical message. It is translated only when displayed.
 export const holdMessage = (runtime: RuntimeState): string | null => {
   if (runtime.holdStatus === "held") {
     return "Hardware writes are held. See Settings for administrator recovery steps.";
@@ -18,7 +20,6 @@ export const holdMessage = (runtime: RuntimeState): string | null => {
 export const confirmProfile = (
   id: string,
   ask: (message: string) => boolean,
+  i18n: Translator = englishTranslator,
 ): string | null =>
-  ask(
-    `Apply ${getProfileLabel(id)}? Quiet and Eco request Auto fans before the profile changes, even if the change fails. Keep AC connected. Confirm you are supervising cooling and can restore Auto independently.`,
-  ) ? id : null;
+  ask(i18n.t("profile.confirm", { profile: getProfileLabel(id, undefined, i18n) })) ? id : null;

@@ -12,7 +12,7 @@ export const PanelCardView = ({
     <article className={styles.card}>
       <div className={styles.header}>
         <h2>{title}</h2>
-        {label ? <span>{label}</span> : null}
+        {label ? <span title={label}>{label}</span> : null}
       </div>
       {children}
     </article>

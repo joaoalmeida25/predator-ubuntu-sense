@@ -1,3 +1,5 @@
+import { normalizeLanguage } from "../../../../shared/i18n/locale.utils";
+import type { LanguagePreference } from "../../../../shared/types/preferences.type";
 import { useState } from "react";
 
 import { useControlCenter } from "../../../../shared/context/control-center/control-center.context";
@@ -10,9 +12,11 @@ import {
 import type { UsePreferencesFormResult } from "./use-preferences-form.types";
 
 export const usePreferencesForm = (): UsePreferencesFormResult => {
-  const { preferencesState, persistPreferences, runAction } =
+  const { preferencesState, persistPreferences, runAction, i18n } =
     useControlCenter();
   const [editedValue, setEditedValue] = useState<string | null>(null);
+  const [editedLanguage, setLanguage] = useState<LanguagePreference | null>(null);
+  const language = editedLanguage ?? normalizeLanguage(preferencesState.data?.language);
   const intervalValue =
     editedValue ??
     String(
@@ -24,27 +28,29 @@ export const usePreferencesForm = (): UsePreferencesFormResult => {
     Number.isInteger(seconds) && seconds === clampPollInterval(seconds);
 
   const submit = async (): Promise<void> => {
-    if (!isValid) {
+    if (!isValid || preferencesState.status !== "success") {
       return;
     }
 
     const submittedValue = editedValue;
+    const stored = preferencesState.data;
+    const submittedLanguage = editedLanguage;
     const saved = await runAction({
       key: "preferences",
       isHardwareWrite: false,
-      // Startup and resume behavior are not offered, so they are sent disabled.
       action: () =>
         persistPreferences({
+          ...stored,
           pollIntervalSeconds: seconds,
-          startOnLogin: false,
-          reapplyOnResume: false,
+          language,
         }),
-      describe: () => ({ tone: "success", message: "Preferences saved." }),
+      describe: () => ({ tone: "success", message: "Preferences saved.", localized: { key: "settings.saved" } }),
       refreshAfter: false,
     });
 
     // Text typed while the save was pending is kept.
     if (saved) {
+      setLanguage((current) => current === submittedLanguage ? null : current);
       setEditedValue((currentValue) =>
         currentValue === submittedValue ? null : currentValue,
       );
@@ -53,9 +59,11 @@ export const usePreferencesForm = (): UsePreferencesFormResult => {
 
   return {
     intervalValue,
+    language,
+    setLanguage,
     validationMessage: isValid
       ? null
-      : `Enter a whole number from ${MIN_POLL_INTERVAL_SECONDS} to ${MAX_POLL_INTERVAL_SECONDS}.`,
+      : i18n.t("settings.intervalError", { min: MIN_POLL_INTERVAL_SECONDS, max: MAX_POLL_INTERVAL_SECONDS }),
     setIntervalValue: setEditedValue,
     submit,
   };

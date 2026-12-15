@@ -1,3 +1,4 @@
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import type { ReactNode } from "react";
 
 import type { PresetApplyReport } from "../../hooks/use-presets/use-presets.types";
@@ -28,6 +29,7 @@ export interface PresetListItem {
 }
 
 export interface PresetsViewProps {
+  i18n: Translator;
   items: PresetListItem[];
   isLoading: boolean;
   loadError: string | null;

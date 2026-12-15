@@ -9,6 +9,7 @@ import styles from "./power.module.css";
 import type { PowerViewProps } from "./power-view.types";
 
 export const PowerView = ({
+  i18n,
   calibration,
   batteryMetric,
   acLabel,
@@ -16,20 +17,19 @@ export const PowerView = ({
 }: PowerViewProps): ReactElement => {
   return (
     <div className={styles.grid}>
-      <PanelCardView title="Battery">
+      <PanelCardView title={i18n.t("metric.battery")}>
         <MetricRingView {...batteryMetric} />
-        <p className={styles.ac}>AC adapter: {acLabel}</p>
+        <p className={styles.ac}>{i18n.t("dashboard.ac")}: {acLabel}</p>
       </PanelCardView>
 
-      <PanelCardView title="Battery calibration">
-        <p className={styles.state}>Reported state: {calibration.running === null
-          ? "Not available" : calibration.running ? "Running" : "Idle"}</p>
+      <PanelCardView title={i18n.t("power.calibration")}>
+        <p className={styles.state}>{i18n.t("power.currentState")}: {calibration.running === null
+          ? i18n.t("common.notAvailable") : i18n.t(calibration.running ? "power.calibration.running" : "power.calibration.idle")}</p>
         <p className={controls.hint}>
-          Keep AC connected throughout the full cycle. The app does not supervise it.
-          Starting requires confirmed AC power and the limiter off.
+          {i18n.t("power.calibration.help")}
         </p>
         {!calibration.capability.available ? (
-          <CapabilityNoticeView reason={calibration.capability.reason} />
+          <CapabilityNoticeView i18n={i18n} reason={calibration.capability.reason} />
         ) : (
           <>
             {calibration.running === false && (
@@ -37,13 +37,13 @@ export const PowerView = ({
                 <input type="checkbox" checked={calibration.confirmed}
                   disabled={calibration.disabled}
                   onChange={(event) => calibration.onConfirm(event.target.checked)} />
-                I understand and want to start a full cycle.
+                {i18n.t("power.calibration.consent")}
               </label>
             )}
             <button className={controls.button} type="button"
               disabled={calibration.disabled || (!calibration.running && !calibration.confirmed)}
               onClick={calibration.onRequest}>
-              {calibration.running ? "Stop calibration" : "Start calibration"}
+              {i18n.t(calibration.isPending ? "power.pending" : calibration.running ? "power.calibration.stop" : "power.calibration.start")}
             </button>
           </>
         )}
@@ -53,17 +53,18 @@ export const PowerView = ({
         <PanelCardView key={setting.id} title={setting.title}>
           <p className={controls.hint}>{setting.description}</p>
           <p className={styles.state}>
-            Current state: <strong>{setting.stateLabel}</strong>
+            {i18n.t("power.currentState")}: <strong>{setting.stateLabel}</strong>
           </p>
           {setting.capability.available ? (
             <OptionGroupView
               ariaLabel={setting.title}
+              pendingLabel={i18n.t("power.pending")}
               options={setting.options}
               isDisabled={setting.isDisabled}
               onSelect={setting.onSelect}
             />
           ) : (
-            <CapabilityNoticeView reason={setting.capability.reason} />
+            <CapabilityNoticeView i18n={i18n} reason={setting.capability.reason} />
           )}
         </PanelCardView>
       ))}

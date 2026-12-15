@@ -6,29 +6,38 @@
 
 .option,
 .optionSelected {
-  min-width: 92px;
+  min-width: 76px;
   flex: 1;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  padding: 9px 12px;
+  padding: 8px 10px;
   color: var(--color-text);
   background: var(--color-panel-soft);
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 850;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-strong);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .option:hover:not(:disabled) {
   border-color: var(--color-border-strong);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .option:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
+}
+
+.option[aria-busy="true"] {
+  border-color: var(--color-cyan);
+  opacity: 1;
 }
 
 .optionSelected {
-  border-color: rgba(126, 99, 255, 0.8);
-  background: rgba(126, 77, 255, 0.32);
+  border-color: var(--color-accent);
+  background: var(--color-accent-surface);
 }
 
 .optionSelected:disabled {

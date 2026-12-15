@@ -1,13 +1,13 @@
 .notice {
-  margin: 0;
-  border: 1px dashed rgba(255, 148, 56, 0.38);
   border-radius: var(--radius-control);
   padding: 9px 12px;
   color: var(--color-muted);
-  font-size: 12px;
-  line-height: 1.45;
+  background: var(--color-warning-surface);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
 }
 
 .notice strong {
   color: var(--color-orange);
+  font-weight: var(--font-weight-strong);
 }

@@ -1,3 +1,6 @@
+import type { MessageKey } from "../../../shared/i18n/en-us.dictionary";
+import type { Translator } from "../../../shared/i18n/translator.utils";
+import { getProfileLabel } from "../../../shared/utils/profile-label.utils";
 import type { PerformanceProfile } from "../../../shared/types/performance-profile.type";
 
 export type PerformanceProfileTone =
@@ -21,34 +24,29 @@ export interface PerformanceProfileVisual {
   tone: PerformanceProfileTone;
 }
 
-const knownProfileVisuals: Partial<Record<string, PerformanceProfileVisual>> = {
+const knownProfileVisuals: Partial<Record<string, Omit<PerformanceProfileVisual, "title" | "description"> & { description: MessageKey }>> = {
   "low-power": {
-    title: "Eco",
-    description: "Maximize battery life and reduce noise.",
+    description: "profile.eco.description",
     iconId: "leaf",
     tone: "eco",
   },
   quiet: {
-    title: "Quiet",
-    description: "Whisper-quiet operation for light tasks.",
+    description: "profile.quiet.description",
     iconId: "waves",
     tone: "quiet",
   },
   balanced: {
-    title: "Balanced",
-    description: "Optimal balance between performance and noise.",
+    description: "profile.balanced.description",
     iconId: "scale",
     tone: "balanced",
   },
   "balanced-performance": {
-    title: "Performance",
-    description: "Boost performance for demanding applications.",
+    description: "profile.performance.description",
     iconId: "gauge",
     tone: "performanceTone",
   },
   performance: {
-    title: "Turbo",
-    description: "Maximum performance for extreme workloads.",
+    description: "profile.turbo.description",
     iconId: "swirl",
     tone: "turbo",
   },
@@ -56,13 +54,16 @@ const knownProfileVisuals: Partial<Record<string, PerformanceProfileVisual>> = {
 
 export const getProfileVisual = (
   profile: PerformanceProfile,
+  i18n: Translator,
 ): PerformanceProfileVisual => {
-  return (
-    knownProfileVisuals[profile.id] ?? {
-      title: profile.label,
-      description: "Profile reported by the system.",
-      iconId: "gauge",
-      tone: "balanced",
-    }
-  );
+  const visual = Object.prototype.hasOwnProperty.call(knownProfileVisuals, profile.id)
+    ? knownProfileVisuals[profile.id]
+    : undefined;
+
+  return {
+    title: getProfileLabel(profile.id, profile.label, i18n),
+    description: i18n.t(visual?.description ?? "profile.other.description"),
+    iconId: visual?.iconId ?? "gauge",
+    tone: visual?.tone ?? "balanced",
+  };
 };

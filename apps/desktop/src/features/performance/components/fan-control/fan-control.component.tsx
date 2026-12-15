@@ -5,7 +5,7 @@ import type {
   Capability,
   FanPair,
 } from "../../../../shared/types/control-snapshot.type";
-import { NOT_AVAILABLE } from "../../../../shared/utils/format.utils";
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import { useFanControls } from "../../hooks/use-fan-controls/use-fan-controls.hook";
 import { FanControlView } from "./fan-control-view.component";
 
@@ -17,28 +17,29 @@ interface FanControlProps {
   reported: FanPair | null;
 }
 
-const describeSetting = (pair: FanPair | null): string => {
+const describeSetting = (i18n: Translator, pair: FanPair | null): string => {
   if (pair === null) {
-    return NOT_AVAILABLE;
+    return i18n.t("common.notAvailable");
   }
 
   if (pair.cpu === 0 && pair.gpu === 0) {
-    return "Automatic";
+    return i18n.t("common.automatic");
   }
 
-  return `CPU ${pair.cpu}% · GPU ${pair.gpu}%`;
+  return i18n.t("performance.fanPair", { cpu: pair.cpu, gpu: pair.gpu });
 };
 
 export const FanControl = ({
   capability,
   reported,
 }: FanControlProps): ReactElement => {
-  const { canWrite, pendingAction } = useControlCenter();
+  const { canWrite, pendingAction, i18n } = useControlCenter();
   const { draft, updateDraft, applyFanSpeeds } = useFanControls();
 
   return (
     <FanControlView
-      settingLabel={describeSetting(reported)}
+      i18n={i18n}
+      settingLabel={describeSetting(i18n, reported)}
       capability={capability}
       minPercent={MANUAL_MIN_PERCENT}
       cpu={draft.cpu}

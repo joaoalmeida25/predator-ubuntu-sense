@@ -3,10 +3,10 @@ import type {
   Capability,
   ControlSnapshot,
 } from "../../../shared/types/control-snapshot.type";
-import {
-  formatText,
-  NOT_AVAILABLE,
-} from "../../../shared/utils/format.utils";
+import { englishTranslator } from "../../../shared/i18n/translator.utils";
+import { formatText } from "../../../shared/utils/format.utils";
+
+const NOT_AVAILABLE = englishTranslator.t("common.notAvailable");
 
 const describeCapability = (capability: Capability): string => {
   if (capability.available) {
@@ -28,6 +28,7 @@ export const buildDiagnosticsReport = (
   snapshotState: AsyncState<ControlSnapshot>,
   appVersion: string | null,
   hardwareHold: string | null,
+  actionMessage?: string,
 ): string => {
   const header = [
     "Predator Ubuntu Sense diagnostics",
@@ -37,6 +38,10 @@ export const buildDiagnosticsReport = (
 
   if (hardwareHold !== null) {
     header.push(`Hardware write hold: ${hardwareHold}`);
+  }
+
+  if (actionMessage?.trim()) {
+    header.push(`Last action: ${actionMessage}`);
   }
 
   if (snapshotState.error) {
@@ -58,12 +63,12 @@ export const buildDiagnosticsReport = (
       `Internal panel GPU: ${snapshot.display.internalPanelGpu ?? NOT_AVAILABLE}`,
       `Calibration running: ${snapshot.power.batteryCalibration ?? NOT_AVAILABLE}`,
       `Fan setting: ${snapshot.performance.fanMode ?? NOT_AVAILABLE}`,
-      `Model: ${formatText(system.model)}`,
-      `BIOS: ${formatText(system.biosVersion)}`,
-      `Kernel: ${formatText(system.kernel)}`,
-      `OS: ${formatText(system.osVersion)}`,
-      `CPU: ${formatText(system.cpuModel)}`,
-      `GPU: ${formatText(system.gpuModel)}`,
+      `Model: ${formatText(englishTranslator, system.model)}`,
+      `BIOS: ${formatText(englishTranslator, system.biosVersion)}`,
+      `Kernel: ${formatText(englishTranslator, system.kernel)}`,
+      `OS: ${formatText(englishTranslator, system.osVersion)}`,
+      `CPU: ${formatText(englishTranslator, system.cpuModel)}`,
+      `GPU: ${formatText(englishTranslator, system.gpuModel)}`,
     ]),
     ...toSection(
       "Runtime",

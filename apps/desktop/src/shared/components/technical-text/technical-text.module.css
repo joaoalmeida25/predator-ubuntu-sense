@@ -1,0 +1,15 @@
+.message {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.original {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-dim);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  white-space: pre-wrap;
+}

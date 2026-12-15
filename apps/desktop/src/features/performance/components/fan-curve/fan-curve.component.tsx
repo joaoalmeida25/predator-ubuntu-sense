@@ -11,33 +11,35 @@ interface FanCurvePanelProps {
 }
 
 const sides = [
-  { id: "cpu", label: "CPU curve" },
-  { id: "gpu", label: "GPU curve" },
+  { id: "cpu", label: "curve.cpu" },
+  { id: "gpu", label: "curve.gpu" },
 ] as const;
 
 export const FanCurvePanel = ({
   capability,
 }: FanCurvePanelProps): ReactElement => {
-  const { pendingAction, snapshotState } = useControlCenter();
+  const { pendingAction, snapshotState, i18n } = useControlCenter();
   const { updatePolicy, preview, curveState, updatePoint, addPoint, removePoint, reload, save } =
     useFanCurve();
 
   return (
     <FanCurveView
+      i18n={i18n}
       capability={capability}
       previewCapability={snapshotState.data?.capabilities.fanCurvePreview}
       onPreview={() => void preview()}
       policyFields={curveState.data ? ([
-        ["hysteresisC", "Hysteresis °C", 1, 10],
-        ["minDwellSeconds", "Minimum dwell (seconds)", 5, 300],
-        ["staleAfterSeconds", "Stale after (seconds)", 2, 30],
-        ["maxTemperatureC", "Maximum temperature °C", 75, 95],
+        ["hysteresisC", "curve.hysteresis", 1, 10],
+        ["minDwellSeconds", "curve.dwell", 5, 300],
+        ["staleAfterSeconds", "curve.staleAfter", 2, 30],
+        ["maxTemperatureC", "curve.maximum", 75, 95],
       ] as const).map(([key, label, min, max]) => ({
-        label, min, max, value: curveState.data?.policy[key] ?? min,
+        label: i18n.t(label), min, max, value: curveState.data?.policy[key] ?? min,
         onChange: (value) => updatePolicy(key, value),
       })) : []}
       columns={sides.map((side) => ({
         ...side,
+        label: i18n.t(side.label),
         points: curveState.data?.[side.id] ?? [],
         onPointChange: (index: number, change: Partial<FanCurvePoint>) =>
           updatePoint(side.id, index, change),

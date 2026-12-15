@@ -1,8 +1,8 @@
 import type { ReactElement, ReactNode } from "react";
 
-import controls from "../../../shared/styles/controls.module.css";
 import { ActionFeedbackView } from "../../../shared/components/action-feedback/action-feedback-view.component";
 import { HardwareHoldView } from "../../../shared/components/hardware-hold/hardware-hold-view.component";
+import { SessionNoticeView } from "../../../shared/components/session-notice/session-notice-view.component";
 import { useControlCenter } from "../../../shared/context/control-center/control-center.context";
 import { AppHeader } from "../app-header/app-header.component";
 import { AppSidebar } from "../app-sidebar/app-sidebar.component";
@@ -20,30 +20,41 @@ export const AppLayout = ({
   children,
   onPageChange,
 }: AppLayoutProps): ReactElement => {
-  const { pendingAction, feedback, hardwareHold, session, dismissFeedback } =
-    useControlCenter();
+  const {
+    i18n,
+    feedback,
+    hardwareHold,
+    session,
+    dismissFeedback,
+  } = useControlCenter();
+
+  const showFeedback = feedback !== null && (
+    feedback.tone === "error" || feedback.tone === "warning" ||
+    !/^(?:profile:|fan:|lighting:(?:keyboard|lid|zone|effect)$)/.test(feedback.actionKey)
+  );
 
   return (
     <AppLayoutView
       header={<AppHeader activePage={activePage} />}
       notice={
         hardwareHold !== null ? (
-          <HardwareHoldView message={hardwareHold} />
-        ) : session.notice ? (
-          <div className={controls.actionRow} role="status">
-            <span>{session.notice}</span>
-            <button className={controls.button} onClick={session.dismiss}>Dismiss</button>
-          </div>
+          <HardwareHoldView i18n={i18n} message={hardwareHold} />
+        ) : session.notice || showFeedback ? (
+          <>
+            {session.notice && (
+              <SessionNoticeView
+                i18n={i18n}
+                message={session.notice}
+                onDismiss={session.dismiss}
+              />
+            )}
+            {showFeedback && feedback && (
+              <ActionFeedbackView i18n={i18n} feedback={feedback} onDismiss={dismissFeedback} />
+            )}
+          </>
         ) : null
       }
       sidebar={<AppSidebar activePage={activePage} onPageChange={onPageChange} />}
-      feedback={
-        <ActionFeedbackView
-          isPending={pendingAction !== null}
-          feedback={feedback}
-          onDismiss={dismissFeedback}
-        />
-      }
     >
       {children}
     </AppLayoutView>

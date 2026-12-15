@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createTranslator } from "../i18n/translator.utils.ts";
 import { confirmProfile, holdMessage, HOLD_BANNER_GUIDANCE } from "./write-preflight.utils.ts";
 
 test("only a coherent clear status permits writes", () => {
@@ -31,4 +32,11 @@ test("profile consent discloses the fan effect and cancellation returns no choic
     assert.match(message, /independently/);
     return true;
   }), "low-power");
+});
+
+test("profile consent uses the selected locale and returns the original ID", () => {
+  assert.equal(confirmProfile("low-power", (message) => {
+    assert.match(message, /Econômico/);
+    return true;
+  }, createTranslator("pt-BR")), "low-power");
 });

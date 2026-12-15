@@ -8,7 +8,7 @@ export const DetailListView = ({
   emptyMessage,
 }: DetailListViewProps): ReactElement => {
   if (items.length === 0) {
-    return <p className={styles.empty}>{emptyMessage ?? "Nothing reported."}</p>;
+    return <p className={styles.empty}>{emptyMessage}</p>;
   }
 
   return (

@@ -1,3 +1,5 @@
+import type { LanguagePreference } from "../../../../shared/types/preferences.type";
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import type { DetailListItem } from "../../../../shared/components/detail-list/detail-list-view.types";
 import type {
   CopyStatus,
@@ -7,6 +9,7 @@ import type {
 import type { SessionStatus } from "../../../../shared/types/session.type";
 
 export interface SettingsViewProps {
+  i18n: Translator;
   sessionStatus: SessionStatus | null;
   sessionError: string | null;
   sessionBusy: boolean;
@@ -18,6 +21,9 @@ export interface SettingsViewProps {
   canObserve: boolean;
   observing: boolean;
   onObserve: () => void;
+  language: LanguagePreference;
+  onLanguageChange: (language: LanguagePreference) => void;
+  capabilitySummary: string;
   intervalValue: string;
   minInterval: number;
   maxInterval: number;

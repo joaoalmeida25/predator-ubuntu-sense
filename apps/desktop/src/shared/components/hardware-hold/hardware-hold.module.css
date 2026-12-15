@@ -2,13 +2,14 @@
   max-height: 160px;
   flex-shrink: 0;
   overflow: auto;
-  margin: 10px var(--spacing-page-x) 0;
-  border: 1px solid var(--color-danger-text);
+  margin: 12px var(--spacing-page-x) 0;
+  border: 1px solid rgba(255, 107, 133, 0.45);
   border-radius: var(--radius-control);
   padding: 10px 14px;
   color: var(--color-danger-text);
-  background: var(--color-panel-strong);
-  font-size: 12px;
+  background: var(--color-danger-surface);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -17,7 +18,7 @@
   color: var(--color-text);
 }
 
-.banner .detail {
+.detail {
+  margin-top: 4px;
   color: var(--color-muted);
-  white-space: pre-wrap;
 }

@@ -5,7 +5,6 @@ import type { AppLayoutViewProps } from "./app-layout-view.types";
 
 export const AppLayoutView = ({
   children,
-  feedback,
   header,
   notice,
   sidebar,
@@ -22,7 +21,6 @@ export const AppLayoutView = ({
           {children}
         </div>
       </div>
-      {feedback}
     </main>
   );
 };

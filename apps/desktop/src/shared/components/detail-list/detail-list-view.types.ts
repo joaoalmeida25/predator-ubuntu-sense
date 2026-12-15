@@ -6,5 +6,5 @@ export interface DetailListItem {
 
 export interface DetailListViewProps {
   items: DetailListItem[];
-  emptyMessage?: string;
+  emptyMessage: string;
 }

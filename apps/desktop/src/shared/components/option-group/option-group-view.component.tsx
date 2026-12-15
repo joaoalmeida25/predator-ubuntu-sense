@@ -5,6 +5,7 @@ import type { OptionGroupViewProps } from "./option-group-view.types";
 
 export const OptionGroupView = ({
   ariaLabel,
+  pendingLabel,
   options,
   isDisabled,
   onSelect,
@@ -21,7 +22,7 @@ export const OptionGroupView = ({
           disabled={isDisabled || option.isSelected}
           onClick={() => onSelect(option.id)}
         >
-          {option.isPending ? "Applying…" : option.label}
+          {option.isPending ? pendingLabel : option.label}
         </button>
       ))}
     </div>

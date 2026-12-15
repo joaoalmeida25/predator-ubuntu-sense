@@ -1,15 +1,11 @@
 import type { ReactElement } from "react";
 
-import thermalImageUrl from "../../../../assets/device/thermal-underside.webp";
 import { PageLayoutView } from "../../../../shared/components/page-layout/page-layout-view.component";
 import { SnapshotGate } from "../../../../shared/components/snapshot-gate/snapshot-gate.component";
 import { useControlCenter } from "../../../../shared/context/control-center/control-center.context";
-import {
-  formatPercent,
-  formatRpm,
-  formatTemperature,
-} from "../../../../shared/utils/format.utils";
-import { getProfileLabel } from "../../../../shared/utils/profile-label.utils";
+import { formatRpm } from "../../../../shared/utils/format.utils";
+import { getCpuMetrics, getGpuMetrics } from "../../../../shared/utils/processor-metrics.utils";
+import { getFanModeLabel } from "../../../../shared/i18n/label.utils";
 import { getProfileVisual } from "../../config/performance-profile-visuals.config";
 import { usePerformanceControls } from "../../hooks/use-performance-controls/use-performance-controls.hook";
 import { FanControl } from "../fan-control/fan-control.component";
@@ -18,7 +14,7 @@ import { ActiveProfileView } from "./active-profile-view.component";
 import { PerformanceView } from "./performance-view.component";
 
 export const Performance = (): ReactElement => {
-  const { snapshotState, canWrite, pendingAction } = useControlCenter();
+  const { i18n, snapshotState, canWrite, pendingAction } = useControlCenter();
   const { changeProfile, changeFanMode } = usePerformanceControls();
   const reported = snapshotState.data?.performance;
   const activeProfile = reported?.profiles.find((profile) => profile.isCurrent);
@@ -28,18 +24,19 @@ export const Performance = (): ReactElement => {
     activeId !== null
       ? getProfileVisual({
           id: activeId,
-          label: getProfileLabel(activeId, activeProfile?.label),
+          label: activeProfile?.label ?? activeId,
           isCurrent: true,
-        })
+        }, i18n)
       : null;
 
   return (
     <PageLayoutView
-      title="Performance"
-      description="Keep AC connected. Quiet and Eco request Auto fans before switching profiles."
+      title={i18n.t("nav.performance")}
+      description={i18n.t("performance.description")}
       actions={
         <ActiveProfileView
-          title={activeVisual?.title ?? "Not available"}
+          title={activeVisual?.title ?? i18n.t("common.notAvailable")}
+          label={i18n.t("dashboard.activeProfile")}
           tone={activeVisual?.tone ?? null}
         />
       }
@@ -47,53 +44,27 @@ export const Performance = (): ReactElement => {
       <SnapshotGate>
         {({ telemetry, performance, capabilities }) => (
           <PerformanceView
+            i18n={i18n}
             profileCards={performance.profiles.map((profile) => ({
               profile,
-              visual: getProfileVisual(profile),
+              visual: getProfileVisual(profile, i18n),
               isUpdating: pendingAction === `profile:${profile.id}`,
             }))}
             profileCapability={capabilities.performanceProfile}
             isProfileDisabled={
               !canWrite || !capabilities.performanceProfile.available
             }
-            loadMetrics={[
-              {
-                label: "CPU",
-                value: formatPercent(telemetry.cpuUsagePercent),
-                percent: telemetry.cpuUsagePercent,
-                tone: "blue",
-              },
-              {
-                label: "GPU",
-                value: formatPercent(telemetry.gpuUsagePercent),
-                percent: telemetry.gpuUsagePercent,
-                tone: "green",
-              },
-            ]}
-            thermalImageUrl={thermalImageUrl}
-            temperatures={[
-              {
-                id: "cpu",
-                label: "CPU",
-                value: formatTemperature(telemetry.cpuTemperatureC),
-                percent: telemetry.cpuTemperatureC,
-              },
-              {
-                id: "gpu",
-                label: "GPU",
-                value: formatTemperature(telemetry.gpuTemperatureC),
-                percent: telemetry.gpuTemperatureC,
-              },
-            ]}
+            cpuMetrics={getCpuMetrics(i18n, telemetry)}
+            gpuMetrics={getGpuMetrics(i18n, telemetry)}
             fanItems={telemetry.fans.map((fan) => ({
               id: fan.id,
               label: fan.label,
-              value: formatRpm(fan.rpm),
+              value: formatRpm(i18n, fan.rpm),
             }))}
             fanCapability={capabilities.fanMode}
             fanModeOptions={performance.fanModes.map((mode) => ({
               id: mode,
-              label: mode,
+              label: getFanModeLabel(i18n, mode),
               isSelected: mode === performance.fanMode,
               isPending: pendingAction === `fan:${mode}`,
             }))}

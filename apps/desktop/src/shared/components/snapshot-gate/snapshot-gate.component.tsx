@@ -9,10 +9,12 @@ interface SnapshotGateProps {
 }
 
 export const SnapshotGate = ({ children }: SnapshotGateProps): ReactElement => {
-  const { snapshotState, isRefreshing, refreshManually } = useControlCenter();
+  const { i18n, snapshotState, isRefreshing, refreshManually } =
+    useControlCenter();
 
   return (
     <SnapshotGateView
+      i18n={i18n}
       error={snapshotState.error}
       hasData={snapshotState.data !== null}
       isRefreshing={isRefreshing}

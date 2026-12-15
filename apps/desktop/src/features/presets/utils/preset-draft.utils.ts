@@ -1,3 +1,7 @@
+import { getEffectLabel, getFanModeLabel, getFeatureLabel, getUsbChargingLabel } from "../../../shared/i18n/label.utils.ts";
+import { englishTranslator, type Translator } from "../../../shared/i18n/translator.utils.ts";
+import type { MessageKey } from "../../../shared/i18n/en-us.dictionary.ts";
+import { formatPercent, formatTemperature } from "../../../shared/utils/format.utils.ts";
 import type { ControlSnapshot } from "../../../shared/types/control-snapshot.type";
 import type { Preset, PresetInput } from "../../../shared/types/preset.type";
 import { getProfileLabel } from "../../../shared/utils/profile-label.utils.ts";
@@ -40,82 +44,110 @@ export const hasPresetChanges = (draft: PresetInput): boolean => {
   );
 };
 
-export const getDraftError = (draft: PresetInput): string | null => {
+export const getDraftError = (draft: PresetInput, i18n: Translator = englishTranslator): string | null => {
   const name = draft.name.trim();
 
   if (!name) {
-    return "Enter a preset name.";
+    return i18n.t("presets.error.name");
   }
 
   if ([...name].length > MAX_PRESET_NAME_LENGTH) {
-    return `Use at most ${MAX_PRESET_NAME_LENGTH} characters in the name.`;
+    return i18n.t("presets.error.length", { limit: MAX_PRESET_NAME_LENGTH });
   }
 
   if (/\p{Cc}/u.test(name)) {
-    return "Remove control characters from the name.";
+    return i18n.t("presets.error.control");
   }
 
   if ([draft.fanMode, draft.fanManual, draft.fanCurve].filter((v) => v !== null).length > 1) {
-    return "Choose a fan mode, manual pair or stored curve.";
+    return i18n.t("presets.error.fan");
   }
   if ([draft.lighting.some((l) => l.device === "keyboard"), draft.zones.length > 0,
       draft.keyboardEffect !== null].filter(Boolean).length > 1) {
-    return "Choose static keyboard lighting, zones or one effect.";
+    return i18n.t("presets.error.lighting");
   }
   if (!hasPresetChanges(draft)) {
-    return "Choose at least one setting to change.";
+    return i18n.t("presets.error.empty");
   }
 
   return null;
 };
 
 // Lists every stored value, since this is what the user authorizes on apply.
-export const describePreset = (preset: Preset): string => {
+export const describePreset = (
+  preset: Preset,
+  i18n: Translator = englishTranslator,
+): string => {
   const parts: string[] = [];
-  const addToggle = (label: string, value: boolean | null): void => {
+  const addToggle = (label: MessageKey, value: boolean | null): void => {
     if (value !== null) {
-      parts.push(`${label} ${value ? "on" : "off"}`);
+      parts.push(i18n.t("presets.part.toggle", {
+        name: { key: label }, state: { key: value ? "common.on" : "common.off" },
+      }));
     }
   };
 
   if (preset.profile !== null) {
-    parts.push(`Profile ${getProfileLabel(preset.profile)}`);
+    parts.push(i18n.t("presets.part.profile", {
+      profile: getProfileLabel(preset.profile, undefined, i18n),
+    }));
   }
-
   if (preset.fanMode !== null) {
-    parts.push(`Fan mode ${preset.fanMode}`);
+    parts.push(i18n.t("presets.part.fanMode", { mode: getFanModeLabel(i18n, preset.fanMode) }));
   }
-
   for (const entry of preset.lighting) {
-    parts.push(
-      `${entry.device} lighting ${entry.color} at ${entry.brightness}%`,
-    );
+    parts.push(i18n.t("presets.part.light", {
+      name: getFeatureLabel(i18n, `lighting.${entry.device}`),
+      color: entry.color, brightness: entry.brightness,
+    }));
   }
 
-  addToggle("Battery limiter", preset.batteryLimiter);
-  addToggle("Boot sound", preset.bootSound);
-  addToggle("Backlight timeout", preset.backlightTimeout);
-
-  addToggle("LCD overdrive", preset.lcdOverride);
-  if (preset.usbCharging !== null) parts.push("USB charging " + (preset.usbCharging === 0 ? "off" : preset.usbCharging + "%"));
+  addToggle("setting.batteryLimiter", preset.batteryLimiter);
+  addToggle("setting.bootSound", preset.bootSound);
+  addToggle("setting.backlightTimeout", preset.backlightTimeout);
+  addToggle("setting.lcdOverride", preset.lcdOverride);
+  if (preset.usbCharging !== null) {
+    parts.push(i18n.t("presets.part.toggle", {
+      name: { key: "setting.usbCharging" }, state: getUsbChargingLabel(i18n, preset.usbCharging),
+    }));
+  }
   if (preset.fanManual) {
-    parts.push(`Manual CPU ${preset.fanManual.cpu}% GPU ${preset.fanManual.gpu}%. May persist. Prepare independent recovery before applying.`);
+    parts.push(i18n.t("presets.part.manual", { cpu: preset.fanManual.cpu, gpu: preset.fanManual.gpu }));
   }
-  if (preset.fanCurve) parts.push("Curve configuration only " + describeCurve(preset.fanCurve));
+  if (preset.fanCurve) {
+    parts.push(i18n.t("presets.part.curve", { curve: describeCurve(preset.fanCurve, i18n) }));
+  }
   for (const zone of preset.zones) {
-    parts.push(`Zone ${zone.zone} ${zone.color} at ${zone.brightness}%`);
+    parts.push(i18n.t("presets.part.light", {
+      name: i18n.t("lighting.zoneName", { zone: zone.zone }),
+      color: zone.color, brightness: zone.brightness,
+    }));
   }
-  const e = preset.keyboardEffect;
-  if (e) parts.push(`Keyboard ${e.effect} ${e.color} at ${e.brightness}%, speed ${e.speed}, direction ${e.direction}`);
+  const effect = preset.keyboardEffect;
+  if (effect) {
+    parts.push(i18n.t("presets.part.effect", {
+      effect: getEffectLabel(i18n, effect.effect), color: effect.color,
+      brightness: effect.brightness, speed: effect.speed, direction: effect.direction,
+    }));
+  }
 
-  return parts.join(" · ") || "No settings";
+  return parts.join(" · ") || i18n.t("presets.part.none");
 };
 
-export const describeCurve = (curve: NonNullable<Preset["fanCurve"]>): string => {
+export const describeCurve = (
+  curve: NonNullable<Preset["fanCurve"]>,
+  i18n: Translator = englishTranslator,
+): string => {
   const { policy } = curve;
   const points = (side: "cpu" | "gpu"): string =>
-    curve[side].map((p) => `${p.temperatureC}°C/${p.percent}%`).join(", ");
-  return `CPU ${points("cpu")} GPU ${points("gpu")} · hysteresis ${policy.hysteresisC}°C, dwell ${policy.minDwellSeconds}s, stale ${policy.staleAfterSeconds}s, maximum ${policy.maxTemperatureC}°C`;
+    curve[side].map((point) =>
+      `${formatTemperature(i18n, point.temperatureC)}/${formatPercent(i18n, point.percent)}`,
+    ).join(", ");
+
+  return i18n.t("presets.curveSummary", {
+    cpu: points("cpu"), gpu: points("gpu"), hysteresis: policy.hysteresisC,
+    dwell: policy.minDwellSeconds, stale: policy.staleAfterSeconds, maximum: policy.maxTemperatureC,
+  });
 };
 
 export interface PresetSupport {
@@ -128,41 +160,40 @@ export interface PresetSupport {
 export const getPresetSupport = (
   preset: Preset,
   snapshot: ControlSnapshot,
+  i18n: Translator = englishTranslator,
 ): PresetSupport => {
   const { capabilities, lighting, performance } = snapshot;
   const unavailable: string[] = [];
   const reviewedFeatures: string[] = [];
-  const check = (key: string, label: string, supported: boolean): void => {
+  const check = (key: string, supported: boolean): void => {
     if (supported) reviewedFeatures.push(key);
-    else unavailable.push(label);
+    else unavailable.push(getFeatureLabel(i18n, key));
   };
   if (preset.profile !== null) {
-    check("profile", "performance profile", capabilities.performanceProfile.available &&
+    check("profile", capabilities.performanceProfile.available &&
       performance.profiles.some((profile) => profile.id === preset.profile));
   }
   if (preset.fanMode !== null) {
-    check("fanMode", "fan mode", capabilities.fanMode.available &&
+    check("fanMode", capabilities.fanMode.available &&
       performance.fanModes.includes(preset.fanMode));
   }
-  if (preset.fanManual) check("fanManual", "manual fans", capabilities.fanManual.available);
-  if (preset.fanCurve) unavailable.push("curve (configuration only)");
+  if (preset.fanManual) check("fanManual", capabilities.fanManual.available);
+  if (preset.fanCurve) unavailable.push(getFeatureLabel(i18n, "fanCurve"));
   for (const { device } of preset.lighting) {
-    check("lighting." + device, device + " lighting",
+    check("lighting." + device,
       lighting.devices.some((d) => d.id === device && d.available));
   }
   for (const { zone } of preset.zones) {
-    check("lighting.keyboard.zone." + zone, "zone " + zone,
+    check("lighting.keyboard.zone." + zone,
       capabilities.lighting.available && lighting.zones.includes(zone));
   }
   const effect = preset.keyboardEffect?.effect;
-  if (effect) check("lighting.keyboard.effect." + effect, effect,
+  if (effect) check("lighting.keyboard.effect." + effect,
     capabilities.lighting.available && lighting.effects.includes(effect));
-  for (const [key, label] of [
-    ["batteryLimiter", "battery limiter"], ["bootSound", "boot sound"],
-    ["backlightTimeout", "backlight timeout"], ["lcdOverride", "LCD overdrive"],
-    ["usbCharging", "USB charging"],
+  for (const key of [
+    "batteryLimiter", "bootSound", "backlightTimeout", "lcdOverride", "usbCharging",
   ] as const) {
-    if (preset[key] !== null) check(key, label, capabilities[key].available);
+    if (preset[key] !== null) check(key, capabilities[key].available);
   }
   return { executableCount: reviewedFeatures.length, reviewedFeatures, unavailable };
 };

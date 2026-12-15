@@ -1,11 +1,11 @@
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 import type { ReactNode } from "react";
 
-import type { Capability } from "../../../../shared/types/control-snapshot.type";
 import type { LightingDeviceCardViewProps } from "../lighting-device-card/lighting-device-card-view.types";
 
 export interface LightingViewProps {
-  capability: Capability;
-  devices: (LightingDeviceCardViewProps & { id: string })[];
+  i18n: Translator;
+  devices: Omit<LightingDeviceCardViewProps, "i18n">[];
   rawState: string | null;
   keyboardEffects: ReactNode;
 }

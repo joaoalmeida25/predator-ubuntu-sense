@@ -5,6 +5,7 @@ import type { PerformanceProfileVisual } from "../../config/performance-profile-
 import { PerformanceProfileCardView } from "./performance-profile-card-view.component";
 
 interface PerformanceProfileCardProps {
+  ariaLabel: string;
   isDisabled: boolean;
   isUnavailable: boolean;
   isUpdating: boolean;
@@ -14,6 +15,7 @@ interface PerformanceProfileCardProps {
 }
 
 export const PerformanceProfileCard = ({
+  ariaLabel,
   profile,
   visual,
   isUpdating,
@@ -21,12 +23,6 @@ export const PerformanceProfileCard = ({
   isUnavailable,
   onProfileChange,
 }: PerformanceProfileCardProps): ReactElement => {
-  const ariaLabel = isUpdating
-    ? `Applying ${visual.title} performance profile`
-    : profile.isCurrent
-    ? `${visual.title} profile is active`
-    : `Apply ${visual.title} performance profile`;
-
   const handleSelect = (): void => {
     onProfileChange(profile);
   };

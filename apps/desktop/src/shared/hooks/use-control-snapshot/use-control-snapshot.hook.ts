@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getControlSnapshot } from "../../services/control/get-control-snapshot/get-control-snapshot.service";
 import type { AsyncState } from "../../types/async-state.type";
@@ -6,7 +6,12 @@ import type { ControlSnapshot } from "../../types/control-snapshot.type";
 import { createCoalescedReader } from "../../utils/coalesced-reader.utils";
 import { getErrorMessage } from "../../utils/error-message.utils";
 import { clampPollInterval } from "../../utils/poll-interval.utils";
+import { normalizeSnapshot } from "../../utils/snapshot-normalize.utils";
 import type { UseControlSnapshotResult } from "./use-control-snapshot.types";
+
+const loadSnapshot = async (): Promise<ControlSnapshot> => {
+  return normalizeSnapshot(await getControlSnapshot());
+};
 
 export const useControlSnapshot = (
   pollIntervalSeconds: number,
@@ -19,11 +24,13 @@ export const useControlSnapshot = (
     data: null,
     error: null,
   });
+  const latest = useRef<ControlSnapshot | null>(null);
 
   // Background reads never switch back to "loading", so controls do not flash.
   // Reads never overlap, and a superseded response is discarded.
   const [reader] = useState(() =>
-    createCoalescedReader(getControlSnapshot, (outcome) => {
+    createCoalescedReader(loadSnapshot, (outcome) => {
+      latest.current = outcome.isSuccess ? outcome.data : null;
       setSnapshotState((currentState) =>
         outcome.isSuccess
           ? { status: "success", data: outcome.data, error: null }
@@ -44,6 +51,11 @@ export const useControlSnapshot = (
     await reader.read();
     setIsRefreshing(false);
   }, [reader]);
+
+  const readLatest = useCallback(
+    (): ControlSnapshot | null => latest.current,
+    [],
+  );
 
   useEffect(() => {
     let isCancelled = false;
@@ -67,5 +79,5 @@ export const useControlSnapshot = (
     };
   }, [pollIntervalSeconds, reader]);
 
-  return { snapshotState, isRefreshing, refresh, refreshManually };
+  return { snapshotState, isRefreshing, refresh, refreshManually, readLatest };
 };

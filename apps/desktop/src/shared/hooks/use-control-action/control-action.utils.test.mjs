@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { describeReadback } from "../../utils/readback.utils.ts";
 import { findUncertainMutation } from "../../utils/backend-error.utils.ts";
 import { createControlActionStore } from "./control-action.utils.ts";
 
@@ -83,4 +84,28 @@ test("non-hardware actions still run while hardware is locked", async () => {
 
   assert.equal(result, "saved");
   assert.notEqual(store.getState().hardwareHold, null);
+});
+
+test("accepted writes report fresh readback while preserving the original result", async () => {
+  for (const [reportedValue, expected] of [
+    [true, "feedback.confirmed"],
+    [false, "feedback.different"],
+    [null, "feedback.unreadable"],
+  ]) {
+    let reported;
+    const store = createControlActionStore(async () => { reported = reportedValue; });
+    await store.runAction(request(async () => ({ message: "Original result" }), {
+      confirm: ({ message }) => describeReadback({
+        message,
+        name: "setting.batteryLimiter",
+        requested: true,
+        reported,
+        format: (value) => ({ key: value ? "common.enabled" : "common.disabled" }),
+      }),
+    }));
+    const { feedback, pendingAction } = store.getState();
+    assert.equal(pendingAction, null);
+    assert.equal(feedback.localized.key, expected);
+    assert.equal(feedback.message, "Original result");
+  }
 });

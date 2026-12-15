@@ -32,6 +32,7 @@ export const useDiagnostics = (): UseDiagnosticsResult => {
       describe: (seen) => ({
         tone: "success",
         message: seen ? "Mode key report observed. No action taken." : "No matching report in three seconds.",
+        localized: { key: seen ? "settings.observed" : "settings.notObserved" },
       }),
     });
   };

@@ -1,3 +1,4 @@
+import type { Translator } from "../../../../shared/i18n/translator.utils";
 export interface PresetSelectOption {
   value: string;
   label: string;
@@ -26,6 +27,7 @@ export interface PresetLightingRow {
 }
 
 export interface PresetEditorViewProps {
+  i18n: Translator;
   isExisting: boolean;
   name: string;
   selectFields: PresetSelectField[];

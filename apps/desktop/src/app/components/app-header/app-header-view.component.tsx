@@ -4,6 +4,7 @@ import styles from "./app-header.module.css";
 import type { AppHeaderViewProps } from "./app-header-view.types";
 
 export const AppHeaderView = ({
+  statusAreaLabel,
   pageTitle,
   profileLabel,
   statusLabel,
@@ -17,7 +18,7 @@ export const AppHeaderView = ({
         <strong>{pageTitle}</strong>
       </div>
 
-      <div className={styles.statusArea} aria-label="Application status">
+      <div className={styles.statusArea} role="group" aria-label={statusAreaLabel}>
         <span className={styles.modeChip}>
           <i className={styles.modeIndicator} />
           {profileLabel}

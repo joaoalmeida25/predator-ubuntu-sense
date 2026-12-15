@@ -7,15 +7,15 @@ import type { DeviceOverviewCardViewProps } from "./device-overview-card-view.ty
 type DeviceOverviewCardProps = Omit<DeviceOverviewCardViewProps, "deviceImageUrl">;
 
 export const DeviceOverviewCard = ({
+  title,
   name,
-  model,
   specs,
 }: DeviceOverviewCardProps): ReactElement => {
   return (
     <DeviceOverviewCardView
+      title={title}
       deviceImageUrl={laptopRenderUrl}
       name={name}
-      model={model}
       specs={specs}
     />
   );

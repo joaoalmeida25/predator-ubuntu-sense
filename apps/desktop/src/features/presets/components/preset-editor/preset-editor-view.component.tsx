@@ -6,6 +6,7 @@ import styles from "./preset-editor.module.css";
 import type { PresetEditorViewProps } from "./preset-editor-view.types";
 
 export const PresetEditorView = ({
+  i18n,
   isExisting,
   name,
   selectFields,
@@ -21,7 +22,7 @@ export const PresetEditorView = ({
   onStartNew,
 }: PresetEditorViewProps): ReactElement => {
   return (
-    <PanelCardView title={isExisting ? "Edit Preset" : "New Preset"}>
+    <PanelCardView title={i18n.t(isExisting ? "presets.edit" : "presets.new")}>
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -30,7 +31,7 @@ export const PresetEditorView = ({
         }}
       >
         <label className={controls.field}>
-          Name
+          {i18n.t("presets.name")}
           <input
             type="text"
             className={controls.input}
@@ -65,15 +66,15 @@ export const PresetEditorView = ({
         {curveSummary && <p className={controls.hint}>{curveSummary}</p>}
         {sliders.map((field) => (
           <label key={field.label} className={controls.field}>
-            {field.label} · {field.value}
+            {field.label} · {i18n.number(field.value)}
             <input type="range" value={field.value} min={field.min} max={field.max}
               onChange={(event) => field.onChange(Number(event.target.value))} />
           </label>
         ))}
         <fieldset className={styles.lighting}>
-          <legend>Lighting</legend>
+          <legend>{i18n.t("presets.section.lighting")}</legend>
           {lightingRows.length === 0 ? (
-            <p className={controls.hint}>No lighting devices reported.</p>
+            <p className={controls.hint}>{i18n.t("lighting.noDevices")}</p>
           ) : null}
           {lightingRows.map((row) => (
             <div key={row.deviceId} className={styles.lightingRow}>
@@ -95,14 +96,14 @@ export const PresetEditorView = ({
               </label>
               <input
                 type="color"
-                aria-label={`${row.label} color`}
+                aria-label={i18n.t("presets.colorOf", { name: row.label })}
                 value={row.color}
                 disabled={!row.isIncluded}
                 onChange={(event) => row.onColorChange(event.target.value)}
               />
               <input
                 type="range"
-                aria-label={`${row.label} brightness`}
+                aria-label={i18n.t("presets.brightnessOf", { name: row.label })}
                 min={0}
                 max={100}
                 value={row.brightness}
@@ -111,7 +112,7 @@ export const PresetEditorView = ({
                   row.onBrightnessChange(Number(event.target.value))
                 }
               />
-              <span className={styles.brightness}>{row.brightness}%</span>
+              <span className={styles.brightness}>{i18n.number(row.brightness / 100, { style: "percent" })}</span>
             </div>
           ))}
         </fieldset>
@@ -126,10 +127,10 @@ export const PresetEditorView = ({
             className={controls.buttonPrimary}
             disabled={isBusy || isSaveBlocked || validationMessage !== null}
           >
-            {isSaving ? "Saving…" : "Save preset"}
+            {isSaving ? i18n.t("common.saving") : i18n.t("presets.save")}
           </button>
           <button type="button" className={controls.button} onClick={onStartNew}>
-            New preset
+            {i18n.t(isExisting ? "presets.cancelEdit" : "presets.clear")}
           </button>
         </div>
       </form>

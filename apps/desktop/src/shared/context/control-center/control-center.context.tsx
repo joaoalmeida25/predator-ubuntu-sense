@@ -15,6 +15,8 @@ import { usePreferences } from "../../hooks/use-preferences/use-preferences.hook
 import type { UsePreferencesResult } from "../../hooks/use-preferences/use-preferences.types";
 import { usePresetLibrary } from "../../hooks/use-preset-library/use-preset-library.hook";
 import type { UsePresetLibraryResult } from "../../hooks/use-preset-library/use-preset-library.types";
+import { useTranslator } from "../../hooks/use-translator/use-translator.hook";
+import type { Translator } from "../../i18n/translator.utils";
 import { holdMessage } from "../../utils/write-preflight.utils";
 import { DEFAULT_POLL_INTERVAL_SECONDS } from "../../utils/poll-interval.utils";
 
@@ -22,6 +24,7 @@ export interface ControlCenterValue
   extends UseControlSnapshotResult,
     UseControlActionResult,
     UsePreferencesResult {
+  i18n: Translator;
   presets: UsePresetLibraryResult;
   session: SessionControls;
   canWrite: boolean;
@@ -35,6 +38,7 @@ export const ControlCenterProvider = ({
   children: ReactNode;
 }): ReactElement => {
   const preferences = usePreferences();
+  const i18n = useTranslator(preferences.preferencesState.data?.language);
   const snapshot = useControlSnapshot(
     preferences.preferencesState.data?.pollIntervalSeconds ??
       DEFAULT_POLL_INTERVAL_SECONDS,
@@ -42,6 +46,7 @@ export const ControlCenterProvider = ({
   const actions = useControlAction(snapshot.refresh);
   const session = useSession(actions.runAction);
   const presets = usePresetLibrary(actions.runAction);
+  // Canonical text. Views translate it for display only.
   const hardwareHold = actions.hardwareHold ?? (snapshot.snapshotState.status === "success"
     ? holdMessage(snapshot.snapshotState.data.runtime)
     : snapshot.snapshotState.status === "error" ? "Hardware hold status unknown. Snapshot unavailable." : null);
@@ -52,6 +57,7 @@ export const ControlCenterProvider = ({
         ...preferences,
         ...snapshot,
         ...actions,
+        i18n,
         hardwareHold,
         presets, session,
         // Stale data is shown, but never used as the basis for a write.
