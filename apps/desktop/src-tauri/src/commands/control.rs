@@ -12,15 +12,36 @@ use predator_core::{
     },
 };
 use serde::Serialize;
+use tauri::AppHandle;
 
 #[derive(Debug, Serialize)]
 pub struct ActionResult {
     pub message: String,
 }
 
+#[derive(Serialize)]
+pub struct DesktopSnapshot {
+    #[serde(flatten)]
+    snapshot: ControlSnapshot,
+    #[serde(rename = "lightingHistory")]
+    lighting_history: super::lighting_history::LightingHistory,
+}
+
 #[tauri::command]
-pub async fn get_control_snapshot() -> Result<ControlSnapshot, String> {
-    blocking(snapshot).await
+pub async fn get_control_snapshot(app: AppHandle) -> Result<DesktopSnapshot, String> {
+    blocking(move || {
+        let snapshot = snapshot()?;
+        let lighting_history = if snapshot.runtime.mutation_hold {
+            Default::default()
+        } else {
+            super::lighting_history::load(&app)
+        };
+        Ok(DesktopSnapshot {
+            snapshot,
+            lighting_history,
+        })
+    })
+    .await
 }
 
 pub(super) fn snapshot() -> Result<ControlSnapshot, String> {
@@ -86,6 +107,7 @@ pub async fn set_battery_calibration(
     .await
 }
 
+#[derive(Clone, Copy)]
 pub(super) enum Change<'a> {
     Profile(&'a str),
     Fan(&'a str),
@@ -278,24 +300,33 @@ pub async fn set_fan_speeds(cpu: u8, gpu: u8) -> Result<ActionResult, String> {
 
 #[tauri::command]
 pub async fn set_lighting(
+    app: AppHandle,
     device: String,
     color: String,
     brightness: u8,
 ) -> Result<ActionResult, String> {
-    blocking_mutation(move || Change::Lighting(&device, &color, brightness).execute()).await
+    blocking_mutation(move || {
+        super::lighting_history::execute(&app, Change::Lighting(&device, &color, brightness))
+    })
+    .await
 }
 
 #[tauri::command]
 pub async fn set_lighting_zone(
+    app: AppHandle,
     zone: u8,
     color: String,
     brightness: u8,
 ) -> Result<ActionResult, String> {
-    blocking_mutation(move || Change::LightingZone(zone, &color, brightness).execute()).await
+    blocking_mutation(move || {
+        super::lighting_history::execute(&app, Change::LightingZone(zone, &color, brightness))
+    })
+    .await
 }
 
 #[tauri::command]
 pub async fn set_lighting_effect(
+    app: AppHandle,
     effect: String,
     color: String,
     brightness: u8,
@@ -303,7 +334,10 @@ pub async fn set_lighting_effect(
     direction: u8,
 ) -> Result<ActionResult, String> {
     blocking_mutation(move || {
-        Change::LightingEffect(&effect, &color, brightness, speed, direction).execute()
+        super::lighting_history::execute(
+            &app,
+            Change::LightingEffect(&effect, &color, brightness, speed, direction),
+        )
     })
     .await
 }

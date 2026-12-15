@@ -210,9 +210,23 @@ fn execute(program: &str, args: &[&str], limit: Duration, relay: Option<bool>) -
     let (control, input) = UnixStream::pair()?;
     control.set_nonblocking(true)?;
     let mut control = fs::File::from(OwnedFd::from(control));
-    let mut child = Command::new(program)
+    let mut command = Command::new(program);
+    if matches!(
+        program,
+        "/usr/bin/nvidia-smi" | "/usr/bin/lsblk" | "/usr/bin/df" | "/usr/bin/loginctl"
+    ) {
+        command.env_clear();
+    }
+    let mut child = command
         .args(args)
-        .env("LC_ALL", "C")
+        .env(
+            "LC_ALL",
+            if program == "/usr/bin/lsblk" {
+                "C.UTF-8"
+            } else {
+                "C"
+            },
+        )
         .stdin(if relay.is_some() {
             Stdio::from(OwnedFd::from(input))
         } else {
@@ -222,6 +236,9 @@ fn execute(program: &str, args: &[&str], limit: Duration, relay: Option<bool>) -
         .stderr(err)
         .spawn()
         .with_context(|| format!("Cannot start {program}"))?;
+    // Command owns the configured Stdio handles even after spawn. Close
+    // the parent's copies now so capture can observe EOF after child exit.
+    drop(command);
     let mut exchange = Exchange::default();
     let mut status = None;
     let outcome = (|| -> Result<ExitStatus> {

@@ -5,8 +5,8 @@
 //!
 //! Only that report from that device is recognized. Every other report is
 //! discarded unread by this module. There is no keyboard logging, grab or
-//! generic event stream. The PredatorSense key arrives as a separate WMI input
-//! event whose key mapping is not verified, so it is not consumed.
+//! generic event stream. The separate PHN16-73 launch shortcut uses the
+//! compositor mapping of KEY_PRESENTATION (425), independent of WMI.
 
 use super::performance::PerformanceProfile;
 use serde::{Deserialize, Serialize};
@@ -21,7 +21,7 @@ pub const DEBOUNCE: Duration = Duration::from_millis(750);
 /// Time allowed for firmware to switch the profile itself before it is read.
 pub const SETTLE: Duration = Duration::from_millis(1500);
 pub const LOW_BATTERY_PERCENT: u8 = 40;
-pub const PREDATOR_SENSE_KEY_GAP: &str = "The PredatorSense key arrives as a WMI input event with no verified key mapping, so it is not consumed. A desktop keyboard shortcut can launch the application.";
+pub const PREDATOR_SENSE_KEY_GAP: &str = "PHN16-73 launch key 425 uses an optional GNOME Wayland shortcut (XF86Presentation). No in-app key reader. Shortcut delivery is unverified.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HotkeyEvent {

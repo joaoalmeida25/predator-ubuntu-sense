@@ -10,6 +10,12 @@ const HID_NAME: &str = "ENEK5130:00 0CF2:5130";
 
 type Report = [u8; 11];
 
+#[derive(Clone, Copy)]
+struct A4Output {
+    encoded: Report,
+    requested: RgbColor,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 enum Target {
@@ -43,6 +49,10 @@ pub fn static_report(zone: u8, color: RgbColor, brightness: u8) -> PredatorResul
     ensure!((1..=4).contains(&zone), "Expected keyboard zone 1–4");
     let mask = 1 << (zone - 1);
     report(Target::Keyboard, STATIC, color, brightness, 0, 0, mask)
+}
+
+pub fn keyboard_static_report(color: RgbColor, brightness: u8) -> PredatorResult<[u8; 11]> {
+    report(Target::Keyboard, STATIC, color, brightness, 0, 0, 0x000f)
 }
 
 pub fn effect_report(
@@ -141,12 +151,27 @@ pub fn discover() -> PredatorResult<()> {
 
 /// Dispatch a single zone. Success only acknowledges transport.
 pub fn send_static(zone: u8, color: RgbColor, brightness: u8) -> PredatorResult<()> {
-    let output = static_report(zone, color, brightness)?;
-    dispatch(Target::Keyboard, Some(output))?;
-    // The helper calls once per zone. Keep the reported inter-zone gap
-    // inside its guard, including after a standalone or final zone.
+    dispatch(
+        Target::Keyboard,
+        Some(A4Output {
+            encoded: static_report(zone, color, brightness)?,
+            requested: color,
+        }),
+    )?;
+    // Keep spacing between individual zone writes, including preset steps.
     std::thread::sleep(std::time::Duration::from_millis(20));
     Ok(())
+}
+
+/// Dispatch a single static report addressed to all four keyboard zones.
+pub fn send_keyboard_static(color: RgbColor, brightness: u8) -> PredatorResult<()> {
+    dispatch(
+        Target::Keyboard,
+        Some(A4Output {
+            encoded: keyboard_static_report(color, brightness)?,
+            requested: color,
+        }),
+    )
 }
 
 /// Dispatch one whole-keyboard effect. Success only acknowledges transport.
@@ -157,8 +182,13 @@ pub fn send_effect(
     speed: u8,
     direction: u8,
 ) -> PredatorResult<()> {
-    let output = effect_report(effect, color, brightness, speed, direction)?;
-    dispatch(Target::Keyboard, Some(output))
+    dispatch(
+        Target::Keyboard,
+        Some(A4Output {
+            encoded: effect_report(effect, color, brightness, speed, direction)?,
+            requested: color,
+        }),
+    )
 }
 
 /// Explicit privileged probe. A2 changes the selected target. Never use this
@@ -173,7 +203,13 @@ pub fn send_target_static(target: &str, color: RgbColor, brightness: u8) -> Pred
         Target::accessory(target)? == Target::Lid,
         "ENE button is probe-only"
     );
-    dispatch(Target::Lid, Some(lid_static(color, brightness)?))
+    dispatch(
+        Target::Lid,
+        Some(A4Output {
+            encoded: lid_static(color, brightness)?,
+            requested: color,
+        }),
+    )
 }
 
 /// A bitmap alone cannot establish safe animation on a single LED.
@@ -209,7 +245,7 @@ pub fn ensure_dispatch_ready() -> PredatorResult<()> {
     Ok(())
 }
 
-fn dispatch(target: Target, output: Option<Report>) -> PredatorResult<()> {
+fn dispatch(target: Target, output: Option<A4Output>) -> PredatorResult<()> {
     // Both interlocks apply even to a probe. The helper owns authorization
     // and the lifecycle lock for the entire exchange.
     ensure_target_ready(target)?;
@@ -274,7 +310,7 @@ impl Capabilities {
         let (mode, speed, direction) = (output[2], output[4], output[5]);
         let mask = u16::from_le_bytes([output[9], output[10]]);
         let allowed = match (self.target, mode, speed, direction) {
-            (Target::Keyboard, STATIC, 0, 0) => matches!(mask, 1 | 2 | 4 | 8),
+            (Target::Keyboard, STATIC, 0, 0) => matches!(mask, 1 | 2 | 4 | 8 | 0x000f),
             (Target::Keyboard, BREATHING | NEON | 9 | 10 | 11, 1..=9, 0)
             | (Target::Keyboard, 7, 1..=9, 1 | 2) => mask == 0x000f,
             (Target::Lid, STATIC, 0, 1) => mask == 0x0001,
@@ -302,12 +338,22 @@ enum Feature {
 }
 
 impl Feature {
+    // PHN16-73 ENEK5130 report descriptor: numbered reports include the ID.
+    fn len(self) -> usize {
+        match self {
+            Self::Targets => 5,
+            Self::Select(_) => 2,
+            Self::Capabilities => 9,
+            Self::Apply(_) => 11,
+        }
+    }
+
     fn packet(self) -> Report {
         let mut bytes = [0; 11];
         match self {
             Self::Targets => bytes[0] = 0xa1,
             Self::Select(target) => {
-                // A2 SET has exactly nine zero bytes after the target.
+                // A2 SET contains only the report ID and selected target.
                 bytes[0] = 0xa2;
                 bytes[1] = target as u8;
             }
@@ -328,9 +374,14 @@ fn exchange(
         target != Target::Button || output.is_none(),
         "ENE button is probe-only"
     );
-    let mut complete = |feature| -> PredatorResult<Report> {
-        let (count, bytes) = transfer(feature)?;
-        ensure!(count == bytes.len(), "Incomplete ENE feature transfer");
+    let mut complete = |feature: Feature| -> PredatorResult<Report> {
+        let id = feature.packet()[0];
+        let expected = feature.len();
+        let (count, bytes) = transfer(feature).map_err(|error| {
+            anyhow::anyhow!("ENE report {id:02X} failed (expected {expected} bytes): {error:#}")
+        })?;
+        ensure!(count == expected,
+            "Incomplete ENE feature transfer: report {id:02X}, expected {expected}, returned {count}");
         Ok(bytes)
     };
     check_targets(complete(Feature::Targets)?, target)?;
@@ -416,8 +467,13 @@ mod platform {
     // identity on the open fd. Neither requests a feature report from the device.
     const HIDIOCGRAWINFO: c_ulong = 0x8008_4803;
     const HIDIOCGRAWNAME_256: c_ulong = 0x8100_4804;
-    const HIDIOCSFEATURE_11: c_ulong = 0xc00b_4806;
-    const HIDIOCGFEATURE_11: c_ulong = 0xc00b_4807;
+    fn feature_ioctl(feature: Feature) -> c_ulong {
+        let number = match feature {
+            Feature::Targets | Feature::Capabilities => 0x07,
+            Feature::Select(_) | Feature::Apply(_) => 0x06,
+        };
+        0xc000_4800 | ((feature.len() as c_ulong) << 16) | number
+    }
     const O_NOFOLLOW: c_int = 0x20000;
     const O_NONBLOCK: c_int = 0x800;
 
@@ -462,7 +518,7 @@ mod platform {
         Ok(())
     }
 
-    pub(super) fn dispatch(target: Target, output: Option<Report>) -> PredatorResult<()> {
+    pub(super) fn dispatch(target: Target, output: Option<A4Output>) -> PredatorResult<()> {
         // SAFETY: Linux geteuid takes no arguments and returns a uid_t.
         ensure!(
             unsafe { geteuid() } == 0,
@@ -474,17 +530,45 @@ mod platform {
             .write(true)
             .custom_flags(O_NOFOLLOW | O_NONBLOCK)
             .open(&original.path)?;
-        exchange(target, output, |feature| {
-            let request = match feature {
-                Feature::Targets | Feature::Capabilities => HIDIOCGFEATURE_11,
-                Feature::Select(_) | Feature::Apply(_) => HIDIOCSFEATURE_11,
-            };
+        exchange(target, output.map(|report| report.encoded), |feature| {
+            let request = feature_ioctl(feature);
             let mut packet = feature.packet();
             revalidate(&file, &original)?;
-            // SAFETY: file owns fd throughout. Both fixed ioctl numbers encode
-            // exactly 11 bytes. O_NONBLOCK cannot bound ioctl duration.
-            let count = checked(unsafe { ioctl(file.as_raw_fd(), request, packet.as_mut_ptr()) })?;
-            Ok((count, packet))
+            if let (Feature::Apply(bytes), Some(report)) = (feature, output) {
+                let RgbColor { r, g, b } = report.requested;
+                crate::diagnostics::event(
+                    "ene",
+                    "a4_fields",
+                    "start",
+                    serde_json::json!({
+                        "requestedRgb": [r, g, b],
+                        "encodedBytes": bytes,
+                        "target": bytes[1],
+                        "mode": bytes[2],
+                        "zoneMask": u16::from_le_bytes([bytes[9], bytes[10]]),
+                        "brightness": bytes[3],
+                        "speed": bytes[4],
+                        "direction": bytes[5],
+                    }),
+                );
+            }
+            // SAFETY: file owns fd; the encoded length is bounded by the 11-byte buffer.
+            // O_NONBLOCK cannot bound ioctl duration.
+            let id = packet[0];
+            crate::diagnostics::event(
+                "ene",
+                "feature_transfer",
+                "start",
+                serde_json::json!({"report": format!("{id:02X}"), "target": target as u8, "expectedBytes": feature.len()}),
+            );
+            let result = checked(unsafe { ioctl(file.as_raw_fd(), request, packet.as_mut_ptr()) });
+            crate::diagnostics::event(
+                "ene",
+                "feature_transfer",
+                if result.is_ok() { "result" } else { "error" },
+                serde_json::json!({"report": format!("{id:02X}"), "target": target as u8, "expectedBytes": feature.len(), "returnedBytes": result.as_ref().ok(), "errno": result.as_ref().err().and_then(|e| e.raw_os_error())}),
+            );
+            Ok((result?, packet))
         })
     }
 }
@@ -497,7 +581,7 @@ mod platform {
         bail!("ENE keyboard requires x86_64 Linux")
     }
 
-    pub(super) fn dispatch(_: Target, _: Option<Report>) -> PredatorResult<()> {
+    pub(super) fn dispatch(_: Target, _: Option<A4Output>) -> PredatorResult<()> {
         candidate()
     }
 }
@@ -570,9 +654,9 @@ mod tests {
             exchange(target, None, |feature| {
                 trace.push(feature.packet());
                 match feature {
-                    Feature::Targets => Ok((11, TARGETS)),
-                    Feature::Select(_) => Ok((11, feature.packet())),
-                    Feature::Capabilities => Ok((11, reply)),
+                    Feature::Targets => Ok((feature.len(), TARGETS)),
+                    Feature::Select(_) => Ok((feature.len(), feature.packet())),
+                    Feature::Capabilities => Ok((feature.len(), reply)),
                     Feature::Apply(_) => panic!("probe sent A4"),
                 }
             })
@@ -605,7 +689,7 @@ mod tests {
             list[index] = value;
             assert!(exchange(Target::Lid, Some(LID_STATIC), |feature| {
                 assert_eq!(feature, Feature::Targets);
-                Ok((11, list))
+                Ok((feature.len(), list))
             })
             .is_err());
         }
@@ -643,7 +727,7 @@ mod tests {
                         packet
                     }
                 };
-                Ok((11, bytes))
+                Ok((feature.len(), bytes))
             });
             assert_eq!(result.is_ok(), reply == LID);
             assert_eq!(
@@ -662,7 +746,7 @@ mod tests {
     #[test]
     fn transport_failures_stop_at_the_failed_step() {
         for step in 1..=4 {
-            for count in [None, Some(0), Some(10), Some(12)] {
+            for count in [None, Some(0), Some(1), Some(12)] {
                 let mut calls = 0;
                 let result = exchange(Target::Lid, Some(LID_STATIC), |feature| {
                     calls += 1;
@@ -677,7 +761,7 @@ mod tests {
                         };
                         return Ok((count, bytes));
                     }
-                    Ok((11, bytes))
+                    Ok((feature.len(), bytes))
                 });
                 assert!(result.is_err());
                 assert_eq!(calls, step);

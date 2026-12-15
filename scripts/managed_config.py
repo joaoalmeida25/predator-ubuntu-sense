@@ -30,7 +30,7 @@ PACKAGED = (Path("/usr/bin/predatorctl"), Path("/usr/bin/predator-ubuntu-sense-d
             POLICY.with_name("com.predatorubuntu.sense.packaged.policy"))
 # Byte identities from 312cdc5 and the reviewed local lifecycle-v2 policy.
 OLD_POLICY_SHA = "77631721965b15102fd9cfc1d8d65adfc9b5027bb0ff92c0d6881019f0f41a52"
-POLICY_SHA = "4710342278f24bdb8c3971b9f251f2ae27c1877777c36c24175f3f9a18b9f7eb"
+POLICY_SHA = "d7f1a6e33405fab2462634ee690682a591974d513200180306fadaa726e03619"
 OLD_OPTIONS = b"options linuwu_sense predator_v4=1 enable_all=1\n"
 BOOT = {
     Path("/etc/modprobe.d/predator-ubuntu-sense.conf"):

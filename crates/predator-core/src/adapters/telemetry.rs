@@ -1,14 +1,14 @@
 //! Read-only samples. A missing or malformed source affects only its own fields.
 use crate::{
     domain::control::{FanReading, System, Telemetry},
-    process::run,
+    process::{installed, run},
 };
 use std::{
     fs::{self, File},
     io::Read,
     path::{Path, PathBuf},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 pub(super) fn read(path: impl AsRef<Path>) -> Option<String> {
@@ -155,7 +155,12 @@ fn sensors(t: &mut Telemetry, gpu: Option<&Path>) {
         let cpu = matches!(chip.as_str(), "coretemp" | "k10temp" | "zenpower");
         let graphics =
             gpu.is_some_and(|g| fs::canonicalize(path.join("device")).as_deref().ok() == Some(g));
-        if read(path.join("device/power/runtime_status")).as_deref() == Some("suspended") {
+        let status = read(path.join("device/power/runtime_status"));
+        if matches!(
+            status.as_deref(),
+            Some("suspended" | "suspending" | "resuming")
+        ) || (graphics && status.as_deref() != Some("active"))
+        {
             continue;
         }
         for input in entries(&path) {
@@ -180,7 +185,7 @@ fn sensors(t: &mut Telemetry, gpu: Option<&Path>) {
                 };
                 if cpu {
                     t.cpu_temperature_c = Some(t.cpu_temperature_c.map_or(value, |v| v.max(value)));
-                } else if key == "temp1" {
+                } else if key == "temp1" && t.gpu_temperature_c.is_none() {
                     t.gpu_temperature_c = Some(value);
                 }
             }
@@ -188,39 +193,172 @@ fn sensors(t: &mut Telemetry, gpu: Option<&Path>) {
     }
 }
 
-// Keep GPU fields on one physical device. Prefer the discrete NVIDIA adapter on hybrid laptops.
-fn graphics(system: &mut System, t: &mut Telemetry) -> Option<PathBuf> {
-    let mut devices: Vec<_> = entries("/sys/class/drm")
-        .into_iter()
-        .filter(|p| {
-            p.file_name()
-                .and_then(|s| s.to_str())
-                .is_some_and(|s| numbered(s, "card"))
+fn pci_address(slot: &str) -> Option<String> {
+    let (domain, bdf) = slot.split_once(':')?;
+    let domain = match domain.len() {
+        8 => domain.strip_prefix("0000")?,
+        4 => domain,
+        _ => return None,
+    };
+    if !domain.bytes().all(|b| b.is_ascii_hexdigit())
+        || bdf.len() != 7
+        || !bdf.bytes().enumerate().all(|(i, b)| match i {
+            2 => b == b':',
+            5 => b == b'.',
+            3 => matches!(b, b'0' | b'1'),
+            6 => matches!(b, b'0'..=b'7'),
+            _ => b.is_ascii_hexdigit(),
         })
-        .filter_map(|p| fs::canonicalize(p.join("device")).ok())
-        .collect();
-    devices.sort_by_key(|p| match read(p.join("vendor")).as_deref() {
-        Some("0x10de") => 0,
-        Some("0x1002") => 1,
-        _ => 2,
-    });
-    let device = devices.into_iter().next()?;
-    if read(device.join("power/runtime_status")).as_deref() == Some("suspended") {
+    {
         return None;
     }
-    system.gpu_model = read(device.join("product_name")).or_else(|| {
-        let slot = device.file_name()?;
-        field(
-            &read(
+    Some(format!("{domain}:{bdf}").to_ascii_lowercase())
+}
+
+// nvidia-smi isolates NVML and its driver calls in a bounded child process.
+// Query exactly one PCI address and verify the returned address before merging.
+fn nvidia_row(slot: &str, csv: &str, system: &mut System, t: &mut Telemetry) -> Option<()> {
+    let mut lines = csv.lines();
+    let fields: Vec<_> = lines.next()?.split(',').map(str::trim).collect();
+    let [bus, temp, busy, total, used, power, core, mem, name] = fields.as_slice() else {
+        return None;
+    };
+    if lines.next().is_some() || pci_address(bus)? != pci_address(slot)? {
+        return None;
+    }
+    let number = |v: &str| v.parse::<f64>().ok().filter(|n| n.is_finite());
+    let mib = |v: &str| v.parse::<u64>().ok()?.checked_mul(1024 * 1024);
+    if name.starts_with("NVIDIA ") && name.len() <= 128 && !name.chars().any(char::is_control) {
+        system.gpu_model = Some(name.to_string());
+    }
+    t.gpu_temperature_c = number(temp).filter(|n| (-50.0..=150.0).contains(n));
+    t.gpu_usage_percent = percent(busy).or(t.gpu_usage_percent);
+    t.gpu_memory_total_bytes = mib(total).filter(|n| *n > 0);
+    t.gpu_memory_used_bytes =
+        mib(used).filter(|n| t.gpu_memory_total_bytes.is_some_and(|total| *n <= total));
+    t.gpu_power_watts = number(power);
+    t.gpu_core_clock_mhz = number(core);
+    t.gpu_memory_clock_mhz = number(mem);
+    Some(())
+}
+
+fn select_gpu(pci: &Path) -> Option<(PathBuf, bool)> {
+    // Enumerating PCI display controllers excludes virtual DisplayLink cards.
+    let mut devices = vec![];
+    for (i, entry) in fs::read_dir(pci).ok()?.enumerate() {
+        if i >= 512 {
+            return None;
+        }
+        let path = entry.ok()?.path();
+        if !read(path.join("class")).is_some_and(|s| s.starts_with("0x03")) {
+            continue;
+        }
+        let rank = match read(path.join("vendor")).as_deref() {
+            Some("0x10de") => 0,
+            Some("0x1002") => 1,
+            Some("0x8086") => 2,
+            _ => continue,
+        };
+        devices.push((rank, path));
+    }
+    devices.sort();
+    let (rank, path) = devices.first()?;
+    let device = path.canonicalize().ok()?;
+    if read(device.join("power/runtime_status")).as_deref() != Some("active") {
+        return None;
+    }
+    Some((
+        device,
+        *rank == 0 && devices.iter().filter(|(r, _)| *r == 0).count() == 1,
+    ))
+}
+
+fn graphics(system: &mut System, t: &mut Telemetry) -> Option<PathBuf> {
+    let (device, unique_nvidia) = select_gpu(Path::new("/sys/bus/pci/devices"))?;
+    let slot = pci_address(device.file_name()?.to_str()?)?;
+    let active = || read(device.join("power/runtime_status")).as_deref() == Some("active");
+    system.gpu_model = read(device.join("product_name"));
+    t.gpu_usage_percent = read(device.join("gpu_busy_percent")).and_then(|s| percent(&s));
+    if unique_nvidia {
+        let smi = "/usr/bin/nvidia-smi";
+        // Driver initialization may touch additional NVIDIA adapters.
+        if installed(smi) && active() {
+            const QUERY: &str = concat!(
+                "--query-gpu=pci.bus_id,temperature.gpu,utilization.gpu,",
+                "memory.total,memory.used,power.draw,",
+                "clocks.current.graphics,clocks.current.memory,name"
+            );
+            if let Ok(csv) = run(
+                smi,
+                &["--id", &slot, QUERY, "--format=csv,noheader,nounits"],
+                2,
+            ) {
+                nvidia_row(&slot, &csv, system, t);
+            }
+        }
+        if system.gpu_model.is_none() && active() {
+            system.gpu_model = read(
                 Path::new("/proc/driver/nvidia/gpus")
                     .join(slot)
                     .join("information"),
-            )?,
-            "Model",
-        )
-    });
-    t.gpu_usage_percent = read(device.join("gpu_busy_percent")).and_then(|s| percent(&s));
+            )
+            .and_then(|s| field(&s, "Model"));
+        }
+    }
     Some(device)
+}
+
+fn frequency(khz: &str, max: &str) -> Option<f64> {
+    let value = khz.parse::<u64>().ok()?;
+    let max = max.parse::<u64>().ok()?;
+    (value > 0 && value <= max && max <= 50_000_000).then_some(value as f64 / 1000.0)
+}
+
+fn cpu_frequency() -> Option<f64> {
+    // Arithmetic mean of readable CPU policies, in MHz.
+    let values: Vec<_> = entries("/sys/devices/system/cpu/cpufreq")
+        .into_iter()
+        .filter_map(|p| {
+            if !numbered(p.file_name()?.to_str()?, "policy") {
+                return None;
+            }
+            frequency(
+                &read(p.join("scaling_cur_freq"))?,
+                &read(p.join("cpuinfo_max_freq"))?,
+            )
+        })
+        .collect();
+    (!values.is_empty()).then(|| values.iter().sum::<f64>() / values.len() as f64)
+}
+
+fn package_energy() -> Option<(u64, u64, Instant)> {
+    use std::os::unix::fs::MetadataExt;
+    if fs::metadata("/proc/self").ok()?.uid() == 0 {
+        return None;
+    }
+    let path = Path::new("/sys/class/powercap/intel-rapl:0");
+    if read(path.join("name"))? != "package-0" {
+        return None;
+    }
+    let max = read(path.join("max_energy_range_uj"))?.parse().ok()?;
+    let value = read(path.join("energy_uj"))?.parse().ok()?;
+    Some((value, max, Instant::now()))
+}
+
+fn watts(
+    (a, limit, start): (u64, u64, Instant),
+    (b, max, end): (u64, u64, Instant),
+) -> Option<f64> {
+    let dt = end.checked_duration_since(start)?;
+    // Skip resets and wraps rather than guessing how many occurred.
+    if max != limit
+        || b >= max
+        || !(Duration::from_millis(50)..=Duration::from_millis(500)).contains(&dt)
+    {
+        return None;
+    }
+    let power = b.checked_sub(a)? as f64 / 1e6 / dt.as_secs_f64();
+    (power <= 2000.0).then_some(power)
 }
 
 // Linuwu-Sense 4483b6c, C 5282–5286, 5387–5416, 5462–5479.
@@ -240,6 +378,14 @@ fn acer_gpu_temperature(sys: &Path, system: &System, selected: &Path) -> Option<
             continue;
         }
         let device = card.join("device").canonicalize().ok()?;
+        // Only an identified non-PCI EVDI device is exempt. Unknown
+        // controllers and unreadable PCI vendor attributes stay ambiguous.
+        if device.file_name()?.to_str()?.starts_with("evdi.")
+            && !device.join("vendor").try_exists().ok()?
+            && device.join("driver").canonicalize().ok()?.file_name()? == "evdi"
+        {
+            continue;
+        }
         match read(device.join("vendor"))?.as_str() {
             "0x8086" => (),
             "0x10de" if nvidia.is_none() => nvidia = Some(device),
@@ -283,8 +429,6 @@ pub fn power_state() -> (Option<u8>, Option<bool>) {
 }
 
 pub fn sample() -> (System, Telemetry) {
-    let ticks = || cpu_ticks(&read("/proc/stat")?);
-    let start = ticks();
     let (memory_total_bytes, memory_used_bytes) = read("/proc/meminfo")
         .map(|s| memory(&s))
         .unwrap_or_default();
@@ -312,17 +456,28 @@ pub fn sample() -> (System, Telemetry) {
     };
     let mut t = Telemetry::default();
     power_supplies(&mut t);
-    let gpu = graphics(&mut system, &mut t);
+    t.cpu_frequency_mhz = cpu_frequency();
+    let gpu = thread::scope(|scope| {
+        let inventory = scope.spawn(super::storage::inventory);
+        let gpu = graphics(&mut system, &mut t);
+        (system.storage_physical_total_bytes, system.storage_devices) =
+            inventory.join().unwrap_or_default();
+        gpu
+    });
     sensors(&mut t, gpu.as_deref());
     if t.gpu_temperature_c.is_none() {
         t.gpu_temperature_c = gpu
             .as_deref()
             .and_then(|g| acer_gpu_temperature(Path::new("/sys"), &system, g));
     }
-    t.cpu_usage_percent = start.and_then(|before| {
+    let ticks = || cpu_ticks(&read("/proc/stat")?);
+    let start = ticks();
+    let energy = package_energy();
+    if start.is_some() || energy.is_some() {
         thread::sleep(Duration::from_millis(100));
-        cpu_usage(before, ticks()?)
-    });
+        t.cpu_power_watts = energy.and_then(|before| watts(before, package_energy()?));
+        t.cpu_usage_percent = start.and_then(|before| cpu_usage(before, ticks()?));
+    }
     (system, t)
 }
 
@@ -368,6 +523,17 @@ mod tests {
             fs::write(chip.join("temp2_input"), value).unwrap();
             assert_eq!(sample(&system), (value == "47000").then_some(47.0));
         }
+        let evdi = sys.join("devices/platform/evdi.0");
+        let driver = sys.join("bus/platform/drivers/evdi");
+        fs::create_dir_all(&driver).unwrap();
+        fs::create_dir_all(&evdi).unwrap();
+        symlink(driver, evdi.join("driver")).unwrap();
+        fs::create_dir(sys.join("class/drm/card2")).unwrap();
+        symlink(evdi, sys.join("class/drm/card2/device")).unwrap();
+        assert_eq!(sample(&system), Some(47.0));
+        fs::write(gpu.join("power/runtime_status"), "suspended").unwrap();
+        assert_eq!(sample(&system), None);
+        fs::write(gpu.join("power/runtime_status"), "active").unwrap();
         system.model = Some("Predator PHN16-73-OTHER".into());
         assert_eq!(sample(&system), None);
         system.model = Some("Predator PHN16-73".into());
@@ -381,6 +547,69 @@ mod tests {
         symlink(&gpu, sys.join("class/drm/card1/device")).unwrap();
         assert_eq!(sample(&system), None);
         fs::remove_dir_all(sys).unwrap();
+    }
+
+    #[test]
+    fn suspended_discrete_gpu_never_falls_through_to_intel() {
+        let root = std::env::temp_dir().join(format!("pci-sample-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let gpu = root.join("0000:02:00.0");
+        for (path, vendor) in [
+            (root.join("0000:00:02.0"), "0x8086"),
+            (gpu.clone(), "0x10de"),
+        ] {
+            fs::create_dir_all(path.join("power")).unwrap();
+            fs::write(path.join("class"), "0x030000").unwrap();
+            fs::write(path.join("vendor"), vendor).unwrap();
+            fs::write(path.join("power/runtime_status"), "active").unwrap();
+        }
+        assert_eq!(select_gpu(&root), Some((gpu.canonicalize().unwrap(), true)));
+        for status in ["suspended", "suspending", "unknown"] {
+            fs::write(gpu.join("power/runtime_status"), status).unwrap();
+            assert_eq!(select_gpu(&root), None);
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn nvml_cli_is_pci_scoped_and_channels_are_independent() {
+        let row="00000000:02:00.0, 48.38, 0, 8151, 62, 7.99, 577, 810, NVIDIA GeForce RTX 5070 Laptop GPU";
+        let mut s = System::default();
+        let mut t = Telemetry::default();
+        let slot = "0000:02:00.0";
+        assert!(nvidia_row("0000:00:02.0", row, &mut s, &mut t).is_none());
+        assert!(nvidia_row(slot, &format!("{row}\n{row}"), &mut s, &mut t).is_none());
+        assert!(t.gpu_usage_percent.is_none());
+        nvidia_row(slot, row, &mut s, &mut t).unwrap();
+        assert_eq!(t.gpu_memory_total_bytes, Some(8151u64 << 20));
+        assert_eq!(t.gpu_memory_used_bytes, Some(62u64 << 20));
+        assert_eq!(t.gpu_usage_percent, Some(0));
+        assert_eq!(t.gpu_power_watts, Some(7.99));
+        assert_eq!(t.gpu_temperature_c, Some(48.38));
+        nvidia_row(
+            slot,
+            &row.replace("7.99", "N/A").replace("62,", "99999,"),
+            &mut s,
+            &mut t,
+        )
+        .unwrap();
+        assert_eq!(t.gpu_power_watts, None);
+        assert_eq!(t.gpu_memory_used_bytes, None);
+        assert_eq!(t.gpu_core_clock_mhz, Some(577.0));
+        assert_eq!(t.gpu_memory_clock_mhz, Some(810.0));
+    }
+
+    #[test]
+    fn cpu_units_and_rapl_resets() {
+        assert_eq!(frequency("1899755", "5100000"), Some(1899.755));
+        assert_eq!(frequency("5100001", "5100000"), None);
+        let now = Instant::now();
+        let later = now + Duration::from_millis(100);
+        let start = (100, 10_000_000, now);
+        assert_eq!(watts(start, (1_000_100, start.1, later)), Some(10.0));
+        for sample in [(1, start.1, later), (110, 999, later), (110, start.1, now)] {
+            assert_eq!(watts(start, sample), None);
+        }
     }
 
     #[test]

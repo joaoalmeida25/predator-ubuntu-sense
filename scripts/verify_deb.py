@@ -30,13 +30,20 @@ def verify_control(version, dependencies):
 def verify_policy(data):
     root = ElementTree.fromstring(data)
     actions = root.findall("action")
-    require(len(actions) == 1 and actions[0].get("id") == "com.predatorubuntu.sense.packaged",
-            "Unexpected Polkit action")
-    action = actions[0]
-    annotations = action.findall("annotate[@key='org.freedesktop.policykit.exec.path']")
-    require(len(annotations) == 1 and annotations[0].text == "/" + HELPER, "Wrong helper annotation")
-    for level, expected in (("active", "auth_admin"), ("inactive", "no"), ("any", "no")):
-        require(action.findtext("defaults/allow_" + level) == expected, "Unsafe authorization defaults")
+    expected_actions = {
+        "com.predatorubuntu.sense.packaged": ("--contract-v2", "auth_admin"),
+        "com.predatorubuntu.sense.packaged.routine": ("--routine-controls", "auth_admin_keep"),
+    }
+    require(len(actions) == 2 and {action.get("id") for action in actions} == set(expected_actions),
+            "Unexpected Polkit actions")
+    for action in actions:
+        marker, active = expected_actions[action.get("id")]
+        annotations = {a.get("key"): a.text for a in action.findall("annotate")}
+        require(len(action.findall("annotate")) == 2 and annotations == {
+            "org.freedesktop.policykit.exec.path": "/" + HELPER,
+            "org.freedesktop.policykit.exec.argv1": marker}, "Wrong helper annotations")
+        for level, expected in (("active", active), ("inactive", "no"), ("any", "no")):
+            require(action.findtext("defaults/allow_" + level) == expected, "Unsafe authorization defaults")
 
 
 def verify_data(archive):

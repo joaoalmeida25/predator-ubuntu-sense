@@ -45,7 +45,7 @@ impl LightingTarget {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LightingRequest {
-    /// Static color on each of the four zones in turn.
+    /// Static color addressed to all four keyboard zones.
     Keyboard { color: RgbColor, brightness: u8 },
     Zone {
         zone: u8,

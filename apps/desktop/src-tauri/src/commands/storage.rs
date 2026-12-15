@@ -84,7 +84,27 @@ fn directory(path: &Path, create: bool) -> Result<Option<File>, String> {
     if !meta.is_dir() {
         return Err("Invalid application directory.".into());
     }
-    owned(&meta)?;
+    // WebKit can create this exact XDG application directory first with
+    // umask 002. Tighten only the opened directory, never a path, parent,
+    // launcher or child. Existing documents must still pass every check.
+    if path
+        .file_name()
+        .is_some_and(|s| s == "com.predatorubuntu.sense")
+        && meta.mode() & 0o7777 == 0o775
+        && meta.uid() == fs::metadata("/proc/self").map_err(disk_error)?.uid()
+    {
+        use std::os::unix::fs::PermissionsExt;
+        dir.set_permissions(fs::Permissions::from_mode(0o700))
+            .map_err(disk_error)?;
+        dir.sync_all().map_err(disk_error)?;
+        let after = dir.metadata().map_err(disk_error)?;
+        if !same(&meta, &after) || after.mode() & 0o7777 != 0o700 {
+            return Err("Cannot secure application directory.".into());
+        }
+        owned(&after)?;
+    } else {
+        owned(&meta)?;
+    }
     Ok(Some(dir))
 }
 
@@ -336,6 +356,34 @@ mod tests {
 
     fn save_default(dir: &Path) -> Result<(), String> {
         write(dir, |_: &mut Preferences| Ok(()), File::sync_all)
+    }
+
+    #[test]
+    fn webkit_directory_is_tightened_without_touching_children_or_aliases() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = fixture();
+        let dir = root.join("com.predatorubuntu.sense");
+        let other = root.join("other");
+        fs::create_dir_all(&other).unwrap();
+        fs::set_permissions(&other, fs::Permissions::from_mode(0o775)).unwrap();
+        symlink(&other, &dir).unwrap();
+        assert!(save_default(&dir).is_err() && save_default(&other).is_err());
+        assert_eq!(other.metadata().unwrap().mode() & 0o777, 0o775);
+        fs::remove_file(&dir).unwrap();
+        fs::rename(other, &dir).unwrap();
+        let legacy = br#"{"pollIntervalSeconds":9,"startOnLogin":false,"reapplyOnResume":false}"#;
+        let file = dir.join(Preferences::FILE);
+        fs::write(&file, legacy).unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+        let doc = load_from::<Preferences>(&dir).unwrap();
+        assert_eq!(serde_json::to_value(doc).unwrap()["pollIntervalSeconds"], 9);
+        assert_eq!(dir.metadata().unwrap().mode() & 0o777, 0o700);
+        assert_eq!(fs::read(&file).unwrap(), legacy);
+        save_default(&dir).unwrap();
+        assert!(fs::read_to_string(&file).unwrap().contains("system"));
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o777)).unwrap();
+        assert!(save_default(&dir).is_err());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

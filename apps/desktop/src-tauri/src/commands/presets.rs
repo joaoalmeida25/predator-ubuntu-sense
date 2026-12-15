@@ -456,7 +456,7 @@ pub async fn apply_preset(
 ) -> Result<PresetApplyResult, String> {
     blocking_mutation(move || {
         // Consume the checked snapshot. Never look up the ID again between steps.
-        let items = list_presets(app)
+        let items = list_presets(app.clone())
             .map_err(|e| format!("PRESET_STALE: Cannot verify the saved preset. {e}"))?;
         let preset = reviewed(items, &id, &expected_preset)?;
         if reviewed_features.iter().any(|key| key == "profile") {
@@ -475,7 +475,7 @@ pub async fn apply_preset(
                     "UNSUPPORTED: Unavailable at review or preflight. No request sent.".into(),
                 );
             }
-            change.execute()
+            super::lighting_history::execute(&app, change)
         })
     })
     .await

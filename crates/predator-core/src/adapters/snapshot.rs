@@ -215,6 +215,48 @@ pub fn collect(
         "Button output and all accessory animations are blocked. Lighting has no visual readback."
             .into(),
     ];
+    if runtime.predator_sense_available {
+        diagnostics.push("POWER_DRIVER_STATE: Values are driver readings. They do not establish a previous write or a physical effect.".into());
+        if !gates.settings {
+            diagnostics.push(
+                "POWER_SETTINGS_GATED: Predator settings writes disabled in this build.".into(),
+            );
+        }
+        if !gates.battery_calibration {
+            diagnostics
+                .push("POWER_CALIBRATION_GATED: Calibration writes disabled in this build.".into());
+        }
+        for (missing, code) in [
+            (power.battery_limiter.is_none(), "POWER_LIMITER_UNREADABLE"),
+            (power.boot_sound.is_none(), "POWER_BOOT_SOUND_UNREADABLE"),
+            (
+                power.backlight_timeout.is_none(),
+                "POWER_TIMEOUT_UNREADABLE",
+            ),
+            (power.usb_charging.is_none(), "POWER_USB_UNREADABLE"),
+            (power.lcd_override.is_none(), "POWER_LCD_UNREADABLE"),
+            (
+                power.battery_calibration.is_none(),
+                "POWER_CALIBRATION_UNREADABLE",
+            ),
+        ] {
+            if missing {
+                diagnostics.push(code.into());
+            }
+        }
+    }
+    if helper_error.is_some() {
+        diagnostics.push(
+            "HELPER_PREFLIGHT_FAILED: No authorization or hardware write attempted by snapshot."
+                .into(),
+        );
+    }
+    if gates.fan_manual {
+        diagnostics.push("FAN_RECOVERY_REQUIRED: Confirm independent restoration of Auto before any manual fan session. A hold also blocks Auto.".into());
+    }
+    if gates.targets_sendable() {
+        diagnostics.push("ENE_TARGET_UNVERIFIED: Metadata cannot confirm lid support. Each static write requires matching target and mode replies.".into());
+    }
     diagnostics.extend(helper_error);
     if let Err(error) = keyboard {
         diagnostics.push(format!("ENE 0CF2:5130 metadata: {error}"));
@@ -250,7 +292,7 @@ pub fn collect(
             "Legacy RGB service state unknown.",
         ),
         (
-            runtime.wmi_hotkeys_available,
+            gates.hotkeys,
             PREDATOR_SENSE_KEY_GAP,
         ),
         (
@@ -264,6 +306,10 @@ pub fn collect(
         (
             telemetry.gpu_temperature_c.is_none(),
             "GPU temperature unavailable.",
+        ),
+        (
+            system.storage_physical_total_bytes.is_none(),
+            "STORAGE_INVENTORY_UNAVAILABLE: Physical capacity could not be established.",
         ),
         (
             system.storage_total_bytes.is_none(),

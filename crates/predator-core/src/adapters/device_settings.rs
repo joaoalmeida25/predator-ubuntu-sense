@@ -7,6 +7,7 @@
 
 use super::sense::{self, Attribute};
 use crate::{domain::control::USB_CHARGING_LEVELS, errors::PredatorResult};
+use anyhow::Context;
 
 pub fn get_boot_animation_sound() -> PredatorResult<bool> {
     read_bool(Attribute::BootAnimationSound)
@@ -52,14 +53,9 @@ pub fn set_usb_charging(level: u8) -> PredatorResult<()> {
         USB_CHARGING_LEVELS.contains(&level),
         "USB charging level must be 0, 10, 20 or 30."
     );
-    get_usb_charging()?;
-    sense::write(Attribute::UsbCharging, &level.to_string())?;
-    let current = get_usb_charging()?;
-    anyhow::ensure!(
-        current == level,
-        "failed to apply USB charging. Expected '{level}', current '{current}'"
-    );
-    Ok(())
+    apply_verified("USB charging", level, get_usb_charging, || {
+        sense::write(Attribute::UsbCharging, &level.to_string())
+    })
 }
 
 fn parse_bool(value: &str) -> PredatorResult<bool> {
@@ -75,12 +71,27 @@ pub(super) fn read_bool(attribute: Attribute) -> PredatorResult<bool> {
 }
 
 pub(super) fn set_bool(attribute: Attribute, enabled: bool, label: &str) -> PredatorResult<()> {
-    read_bool(attribute)?;
-    sense::write(attribute, if enabled { "1" } else { "0" })?;
-    let current = read_bool(attribute)?;
-    anyhow::ensure!(
-        current == enabled,
-        "failed to apply {label}. Expected '{enabled}', current '{current}'"
+    apply_verified(
+        label,
+        enabled,
+        || read_bool(attribute),
+        || sense::write(attribute, if enabled { "1" } else { "0" }),
+    )
+}
+
+fn apply_verified<T: Eq + std::fmt::Display>(
+    label: &str,
+    expected: T,
+    mut read: impl FnMut() -> PredatorResult<T>,
+    write: impl FnOnce() -> PredatorResult<()>,
+) -> PredatorResult<()> {
+    let before = read().with_context(|| format!("Cannot read initial {label} state."))?;
+    write().with_context(|| format!("Unverified {label} request from {before} to {expected}."))?;
+    let current = read().with_context(|| {
+        format!("Missing {label} readback after request from {before} to {expected}.")
+    })?;
+    anyhow::ensure!(current == expected,
+        "{label} readback mismatch. Prior {before}, requested {expected}, driver reports {current}."
     );
     Ok(())
 }
@@ -88,6 +99,28 @@ pub(super) fn set_bool(attribute: Attribute, enabled: bool, label: &str) -> Pred
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn driver_readback_must_match_without_retry() {
+        for (after, ok) in [(Some(30), true), (Some(10), false), (None, false)] {
+            let mut samples = [Some(10), after].into_iter();
+            let mut writes = 0;
+            let result = apply_verified(
+                "USB",
+                30,
+                || samples.next().unwrap().context("missing"),
+                || {
+                    writes += 1;
+                    Ok(())
+                },
+            );
+            assert_eq!(result.is_ok(), ok);
+            assert_eq!(writes, 1);
+        }
+        assert!(
+            apply_verified("test", true, || anyhow::bail!("unavailable"), || panic!()).is_err()
+        );
+    }
 
     #[test]
     fn only_documented_values_parse() {

@@ -10,7 +10,7 @@ use super::ene_rgb;
 use crate::{
     domain::{
         gate::Gates,
-        lighting::{validate_lid, LightingRequest, LightingTarget, KEYBOARD_ZONES},
+        lighting::{validate_lid, LightingRequest, LightingTarget},
     },
     errors::PredatorResult,
 };
@@ -27,9 +27,7 @@ pub fn validate(request: &LightingRequest) -> PredatorResult<()> {
     anyhow::ensure!(brightness <= 100, "Brightness must be between 0 and 100.");
     match request {
         LightingRequest::Keyboard { color, .. } => {
-            for zone in KEYBOARD_ZONES {
-                ene_rgb::static_report(zone, *color, brightness)?;
-            }
+            ene_rgb::keyboard_static_report(*color, brightness)?;
         }
         LightingRequest::Zone { zone, color, .. } => {
             ene_rgb::static_report(*zone, *color, brightness)?;
@@ -70,11 +68,7 @@ pub fn apply(request: &LightingRequest) -> PredatorResult<()> {
     ensure_ready(request)?;
     match request {
         LightingRequest::Keyboard { color, brightness } => {
-            // Individual masks only. The all-zone mask is unverified here.
-            for zone in KEYBOARD_ZONES {
-                ene_rgb::send_static(zone, *color, *brightness)?;
-            }
-            Ok(())
+            ene_rgb::send_keyboard_static(*color, *brightness)
         }
         LightingRequest::Zone {
             zone,

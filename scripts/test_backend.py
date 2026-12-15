@@ -130,7 +130,10 @@ class MigrationTests(unittest.TestCase):
         for name in ("backup", "v2"):
             (self.private / name).mkdir(mode=0o700)
         current = config.local_policy()
-        old = (current.replace(b"sense.local", b"sense.helper")
+        # Reconstruct the historical single-action bytes before deriving the legacy fixture.
+        historical = current.split(b'  <action id="com.predatorubuntu.sense.local.routine">')[0] + b"</policyconfig>\n"
+        historical = historical.replace(b'    <annotate key="org.freedesktop.policykit.exec.argv1">--contract-v2</annotate>\n', b"")
+        old = (historical.replace(b"sense.local", b"sense.helper")
                .replace(b">no<", b">auth_admin<")
                .replace(b">auth_admin</allow_active>", b">auth_admin_keep</allow_active>"))
         self.assertEqual(sha256(old).hexdigest(), config.OLD_POLICY_SHA)
@@ -159,7 +162,8 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(config.CLI.read_bytes(), b"new cli")
         self.assertEqual(config.HELPER.read_bytes(), b"new helper")
         self.assertEqual(config.POLICY.read_bytes(), config.local_policy())
-        self.assertNotIn(b"auth_admin_keep", config.local_policy())
+        self.assertEqual(config.local_policy().count(b"<allow_active>auth_admin_keep</allow_active>"), 1)
+        self.assertIn(b'key="org.freedesktop.policykit.exec.argv1">--routine-controls</annotate>', config.local_policy())
         self.assertIn(b"<allow_active>auth_admin</allow_active>", config.local_policy())
 
     def test_conflicts_precede_any_change(self):

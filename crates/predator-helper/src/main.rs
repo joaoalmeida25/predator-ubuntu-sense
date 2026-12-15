@@ -37,6 +37,9 @@ struct Cli {
     contract_v2: bool,
 
     #[arg(long, hide = true, requires = "contract_v2")]
+    routine_controls: bool,
+
+    #[arg(long, hide = true, requires = "contract_v2")]
     build_gates: Option<String>,
 
     // A v2 peer predating fail-closed state checks rejects this argument.
@@ -296,8 +299,125 @@ fn check_toggle(attribute: Attribute, get: fn() -> Result<bool>) -> Result<()> {
     Ok(())
 }
 
+fn routine_allowed(command: &Commands) -> bool {
+    matches!(
+        command,
+        Commands::Profile {
+            command: ProfileCommand::Set { .. }
+        } | Commands::Fan {
+            command: FanCommand::Set { .. }
+        } | Commands::Settings {
+            command: SettingsCommand::BootSound { .. }
+                | SettingsCommand::BacklightTimeout { .. }
+                | SettingsCommand::LcdOverride { .. }
+                | SettingsCommand::UsbCharging { .. }
+        } | Commands::Battery {
+            command: BatteryCommand::Limiter { .. }
+                | BatteryCommand::Calibration {
+                    command: CalibrationCommand::Stop
+                }
+        } | Commands::Lighting {
+            command: LightingCommand::Keyboard { .. }
+                | LightingCommand::Zone { .. }
+                | LightingCommand::Effect { .. }
+                | LightingCommand::LidStatic { .. }
+        }
+    )
+}
+
+fn unlocked_local_session(text: &str, uid: u32, id: &str) -> bool {
+    let mut fields = std::collections::HashMap::new();
+    for line in text.lines() {
+        let Some((k, v)) = line.split_once('=') else {
+            return false;
+        };
+        if fields.insert(k, v).is_some() {
+            return false;
+        }
+    }
+    uid != 0
+        && fields.get("User").and_then(|v| v.parse::<u32>().ok()) == Some(uid)
+        && fields.get("Id").copied() == Some(id)
+        && [
+            ("Active", "yes"),
+            ("Remote", "no"),
+            ("LockedHint", "no"),
+            ("Class", "user"),
+            ("Seat", "seat0"),
+            ("State", "active"),
+            ("Type", "wayland"),
+        ]
+        .iter()
+        .all(|(k, v)| fields.get(k).copied() == Some(*v))
+}
+
+fn check_routine_session() -> Result<()> {
+    use predator_core::process::{installed, run};
+    const LOGINCTL: &str = "/usr/bin/loginctl";
+    // pkexec supplies PKEXEC_UID after authorizing the caller. A direct root
+    // invocation is already privileged, but is not a routine session client.
+    let uid = std::env::var("PKEXEC_UID")?.parse::<u32>()?;
+    anyhow::ensure!(
+        uid != 0 && installed(LOGINCTL),
+        "Routine controls need a local user session."
+    );
+    let id = run(
+        LOGINCTL,
+        &[
+            "show-user",
+            &uid.to_string(),
+            "--property=Display",
+            "--value",
+            "--no-pager",
+        ],
+        2,
+    )?;
+    anyhow::ensure!(
+        (1..=24).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric()),
+        "Routine controls need a local graphical session."
+    );
+    let status = run(
+        LOGINCTL,
+        &[
+            "show-session",
+            &id,
+            "--no-pager",
+            "--property=Id",
+            "--property=User",
+            "--property=Active",
+            "--property=Remote",
+            "--property=LockedHint",
+            "--property=Type",
+            "--property=Class",
+            "--property=Seat",
+            "--property=State",
+        ],
+        2,
+    )?;
+    anyhow::ensure!(
+        unlocked_local_session(&status, uid, &id),
+        "Routine controls need an active unlocked local Wayland session."
+    );
+    Ok(())
+}
+
 fn dispatch() -> Result<()> {
     let cli = Cli::parse();
+    // The cached Polkit action matches only this exact first argument.
+    let first_is_routine = std::env::args_os()
+        .nth(1)
+        .is_some_and(|a| a == "--routine-controls");
+    anyhow::ensure!(
+        cli.routine_controls == first_is_routine,
+        "Invalid routine authorization mode."
+    );
+    if cli.routine_controls {
+        anyhow::ensure!(
+            routine_allowed(&cli.command),
+            "Operation requires fresh administrator authentication."
+        );
+        check_routine_session()?;
+    }
 
     use predator_core::{lifecycle, process};
     anyhow::ensure!(cli.contract_v2, "A matching predatorctl is required.");
@@ -366,6 +486,9 @@ fn dispatch() -> Result<()> {
             predator_core::adapters::driver_runtime::ensure_init_preconditions()?;
         }
     }
+    if cli.routine_controls {
+        check_routine_session()?;
+    }
     lifecycle::guarded(|| match cli.command {
         Commands::Compatibility => unreachable!(),
         Commands::Profile { command } => handle_profile_command(command),
@@ -382,7 +505,7 @@ fn handle_fan_command(command: &FanCommand) -> Result<()> {
     fan::set_fan(request)?;
     let pair = request.pair();
     println!(
-        "Driver fan setting changed to '{}' (CPU {}, GPU {})",
+        "Driver fan setting reads '{}' (CPU {}, GPU {}). Verify cooling independently.",
         pair.mode(),
         pair.cpu,
         pair.gpu
@@ -458,7 +581,10 @@ fn handle_profile_command(command: ProfileCommand) -> Result<()> {
 fn set_toggle(command: ToggleCommand, label: &str, set: fn(bool) -> Result<()>) -> Result<()> {
     let enabled = matches!(command, ToggleCommand::On);
     set(enabled)?;
-    println!("{label} {}", if enabled { "enabled" } else { "disabled" });
+    println!(
+        "Driver reports {label} {}. Physical effect unverified.",
+        if enabled { "enabled" } else { "disabled" }
+    );
     Ok(())
 }
 
@@ -497,7 +623,7 @@ fn handle_settings_command(command: SettingsCommand) -> Result<()> {
             command: LevelCommand::Set { level },
         } => {
             set_usb_charging(level)?;
-            println!("USB charging threshold set to {level}");
+            println!("Driver reports USB charging threshold {level}. Physical effect unverified.");
             Ok(())
         }
     }
@@ -509,6 +635,61 @@ mod tests {
 
     fn parse(args: &str) -> Result<Cli, clap::Error> {
         Cli::try_parse_from(std::iter::once("helper").chain(args.split_whitespace()))
+    }
+
+    #[test]
+    fn routine_scope_excludes_critical_and_future_commands() {
+        for args in [
+            "profile set quiet --confirm-fan-effects",
+            "fan set auto",
+            "fan set manual 60 70",
+            "lighting keyboard 00ff00 50",
+            "lighting zone 1 00ff00 50",
+            "lighting effect wave 00ff00 50 5 1",
+            "lighting lid-static 00ff00 50",
+            "battery limiter on",
+            "battery calibration stop",
+            "settings boot-sound off",
+            "settings usb-charging set 20",
+        ] {
+            let cli = parse(&format!("--routine-controls --contract-v2 {args}")).unwrap();
+            assert!(
+                cli.routine_controls && routine_allowed(&cli.command),
+                "{args}"
+            );
+        }
+        for args in [
+            "compatibility",
+            "drivers init --confirm-fan-effects",
+            "battery calibration start --confirm-high-impact",
+            "lighting probe lid",
+            "lighting probe button",
+        ] {
+            let cli = parse(&format!("--routine-controls --contract-v2 {args}")).unwrap();
+            assert!(!routine_allowed(&cli.command), "{args}");
+        }
+    }
+
+    #[test]
+    fn session_requires_exact_active_unlocked_local_user() {
+        let ok = "Id=2\nUser=1000\nActive=yes\nRemote=no\nLockedHint=no\nClass=user\nSeat=seat0\nState=active\nType=wayland";
+        assert!(unlocked_local_session(ok, 1000, "2"));
+        for (a, b) in [
+            ("Active=yes", "Active=no"),
+            ("Remote=no", "Remote=yes"),
+            ("LockedHint=no", "LockedHint=yes"),
+            ("User=1000", "User=1001"),
+            ("Seat=seat0", "Seat=seat1"),
+            ("Type=wayland", "Type=x11"),
+        ] {
+            assert!(!unlocked_local_session(&ok.replace(a, b), 1000, "2"));
+        }
+        assert!(!unlocked_local_session(ok, 1000, "3"));
+        assert!(!unlocked_local_session(
+            &format!("{ok}\nActive=yes"),
+            1000,
+            "2"
+        ));
     }
 
     #[test]

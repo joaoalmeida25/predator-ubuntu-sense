@@ -58,6 +58,33 @@ fn is_mutation(args: &[&str]) -> bool {
 }
 
 pub fn run_predatorctl(args: &[&str]) -> Result<String, String> {
+    let mutation = is_mutation(args);
+    let start = std::time::Instant::now();
+    if mutation {
+        predator_core::diagnostics::event(
+            "desktop",
+            "predatorctl",
+            "start",
+            serde_json::json!({"args": args}),
+        );
+    }
+    let result = run_predatorctl_inner(args);
+    if mutation || (result.is_err() && args != ["snapshot"]) {
+        let phase = if result.is_ok() { "result" } else { "error" };
+        let detail = match &result {
+            Ok(value) => {
+                serde_json::json!({"args": args, "durationMs": start.elapsed().as_millis(), "message": value})
+            }
+            Err(error) => {
+                serde_json::json!({"args": args, "durationMs": start.elapsed().as_millis(), "error": error})
+            }
+        };
+        predator_core::diagnostics::event("desktop", "predatorctl", phase, detail);
+    }
+    result
+}
+
+fn run_predatorctl_inner(args: &[&str]) -> Result<String, String> {
     let program = cli()?;
     let mutation = is_mutation(args);
     let mut argv = Vec::new();

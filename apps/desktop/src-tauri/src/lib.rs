@@ -1,3 +1,20 @@
+mod activation;
+
+#[tauri::command]
+fn record_validation_event(action: String, phase: String, detail: serde_json::Value) {
+    if action.len() <= 128
+        && !action.is_empty()
+        && action
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_:-.".contains(&b))
+        && matches!(
+            phase.as_str(),
+            "start" | "result" | "error" | "blocked" | "readback"
+        )
+    {
+        predator_core::diagnostics::event("ui", &action, &phase, detail);
+    }
+}
 pub mod commands;
 
 use commands::{
@@ -29,9 +46,20 @@ pub fn run() {
     {
         return;
     }
+    let activation = activation::prepare();
+    if matches!(activation, activation::Activation::Exit) {
+        return;
+    }
     tauri::Builder::default()
+        .setup(move |app| {
+            if let activation::Activation::Primary(instance) = activation {
+                instance.listen(app.handle().clone());
+            }
+            Ok(())
+        })
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            record_validation_event,
             get_session_status,
             set_login_launch,
             save_session_review,

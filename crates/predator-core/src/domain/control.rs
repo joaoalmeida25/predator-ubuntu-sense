@@ -42,28 +42,72 @@ pub struct System {
     pub os_version: Option<String>,
     pub cpu_model: Option<String>,
     pub gpu_model: Option<String>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub memory_total_bytes: Option<u64>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub memory_used_bytes: Option<u64>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub storage_total_bytes: Option<u64>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub storage_available_bytes: Option<u64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub storage_physical_total_bytes: Option<u64>,
+    #[serde(default, deserialize_with = "inventory_or_empty")]
+    pub storage_devices: Vec<StorageDevice>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageDevice {
+    pub id: String,
+    pub model: Option<String>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub total_bytes: Option<u64>,
+    pub volumes: Vec<StorageVolume>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageVolume {
+    pub id: String,
+    pub label: Option<String>,
+    pub mount_point: Option<String>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub total_bytes: Option<u64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub used_bytes: Option<u64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub available_bytes: Option<u64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub usage_percent: Option<f64>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Telemetry {
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub cpu_frequency_mhz: Option<f64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub cpu_power_watts: Option<f64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub gpu_memory_total_bytes: Option<u64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub gpu_memory_used_bytes: Option<u64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub gpu_power_watts: Option<f64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub gpu_core_clock_mhz: Option<f64>,
+    #[serde(default, deserialize_with = "optional_reading")]
+    pub gpu_memory_clock_mhz: Option<f64>,
+    #[serde(default, deserialize_with = "optional_reading")]
     pub cpu_temperature_c: Option<f64>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub gpu_temperature_c: Option<f64>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub cpu_usage_percent: Option<f64>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub gpu_usage_percent: Option<u8>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub battery_percent: Option<u8>,
     pub ac_connected: Option<bool>,
     pub fans: Vec<FanReading>,
@@ -73,7 +117,7 @@ pub struct Telemetry {
 pub struct FanReading {
     pub id: String,
     pub label: String,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub rpm: Option<u32>,
 }
 
@@ -85,7 +129,7 @@ pub struct Performance {
     pub fan_mode: Option<String>,
     pub fan_modes: Vec<String>,
     /// Setting reported by the driver, not a measured speed.
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub fan_speed: Option<FanPair>,
 }
 
@@ -118,7 +162,7 @@ pub struct LightingDevice {
     pub available: bool,
     pub reason: Option<String>,
     pub color: Option<String>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub brightness: Option<u8>,
 }
 
@@ -130,7 +174,7 @@ pub struct Power {
     pub backlight_timeout: Option<bool>,
     #[serde(default)]
     pub lcd_override: Option<bool>,
-    #[serde(default, deserialize_with = "optional_number")]
+    #[serde(default, deserialize_with = "optional_reading")]
     pub usb_charging: Option<u8>,
     /// Read only. Never written by a preset, reapply or any automation.
     #[serde(default)]
@@ -200,7 +244,7 @@ pub struct Capabilities {
     /// Read-only consumer of the physical mode key report.
     #[serde(default)]
     pub mode_key: Capability,
-    /// Always unavailable. Key mapping not verified.
+    /// The external compositor shortcut does not grant an in-app capability.
     #[serde(default)]
     pub predator_sense_key: Capability,
 }
@@ -261,9 +305,9 @@ pub fn validate_fan_argument(mode: &str) -> Result<(), String> {
     Ok(())
 }
 
-// A single negative, oversized or malformed numeric reading should not
+// A single negative, oversized or malformed reading should not
 // discard the other channels of a mixed-version snapshot.
-fn optional_number<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+fn optional_reading<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
     D: serde::Deserializer<'de>,
     T: Deserialize<'de>,
@@ -280,6 +324,82 @@ where
     })
 }
 
+// The CLI transport bounds the entire document. An incompatible extension
+// must not discard the root filesystem or the lifecycle status.
+fn inventory_or_empty<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<StorageDevice>, D::Error> {
+    Ok(optional_reading::<D, Vec<StorageDevice>>(d)?.unwrap_or_default())
+}
+
+const MAX_BYTES: u64 = (1 << 53) - 1;
+const MAX_DISKS: usize = 32;
+const MAX_VOLUMES: usize = 64;
+
+fn valid_text(value: &str, limit: usize) -> bool {
+    !value.trim().is_empty() && value.len() <= limit && !value.chars().any(char::is_control)
+}
+
+fn valid_id(value: &str) -> bool {
+    (1..=64).contains(&value.len())
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+}
+
+impl System {
+    fn validate_inventory(&mut self) {
+        let mut ids = std::collections::HashSet::new();
+        let disks = &mut self.storage_devices;
+        if disks.len() > MAX_DISKS
+            || disks.iter().map(|d| d.volumes.len()).sum::<usize>() > MAX_VOLUMES
+            || disks.iter().any(|d| {
+                !valid_id(&d.id)
+                    || !ids.insert(&d.id)
+                    || d.volumes
+                        .iter()
+                        .any(|v| !valid_id(&v.id) || !ids.insert(&v.id))
+            })
+        {
+            disks.clear();
+        }
+        let mut physical = Some(0u64);
+        for disk in disks {
+            disk.model = disk.model.take().filter(|s| valid_text(s, 128));
+            disk.total_bytes = disk.total_bytes.filter(|n| (1..=MAX_BYTES).contains(n));
+            physical = physical.and_then(|sum| sum.checked_add(disk.total_bytes?));
+            for v in &mut disk.volumes {
+                v.label = v.label.take().filter(|s| valid_text(s, 128));
+                v.mount_point = v
+                    .mount_point
+                    .take()
+                    .filter(|s| s.starts_with('/') && valid_text(s, 256));
+                v.total_bytes = v
+                    .total_bytes
+                    .filter(|n| *n > 0 && *n <= disk.total_bytes.unwrap_or(MAX_BYTES));
+                let total = v.total_bytes.filter(|_| v.mount_point.is_some());
+                v.used_bytes = v.used_bytes.filter(|n| total.is_some_and(|t| *n <= t));
+                v.available_bytes = v.available_bytes.filter(|n| total.is_some_and(|t| *n <= t));
+                if let (Some(t), Some(u), Some(a)) = (total, v.used_bytes, v.available_bytes) {
+                    if u + a > t {
+                        v.used_bytes = None;
+                        v.available_bytes = None;
+                    }
+                }
+                v.usage_percent = v.usage_percent.filter(|p| {
+                    (0.0..=100.0).contains(p)
+                        && total
+                            .zip(v.used_bytes)
+                            .is_some_and(|(t, u)| (p - (100.0 * u as f64 / t as f64)).abs() < 0.51)
+                });
+            }
+        }
+        self.storage_physical_total_bytes = self
+            .storage_physical_total_bytes
+            .filter(|n| (1..=MAX_BYTES).contains(n) && Some(*n) == physical);
+    }
+}
+
 impl ControlSnapshot {
     pub fn validated(self) -> Self {
         self.validated_with(Gates::compiled())
@@ -294,7 +414,25 @@ impl ControlSnapshot {
         t.cpu_usage_percent = t.cpu_usage_percent.filter(|v| (0.0..=100.0).contains(v));
         t.gpu_usage_percent = t.gpu_usage_percent.filter(|v| *v <= 100);
         t.battery_percent = t.battery_percent.filter(|v| *v <= 100);
+        for v in [
+            &mut t.cpu_frequency_mhz,
+            &mut t.gpu_core_clock_mhz,
+            &mut t.gpu_memory_clock_mhz,
+        ] {
+            *v = v.filter(|n| *n > 0.0 && *n <= 50_000.0);
+        }
+        for v in [&mut t.gpu_power_watts, &mut t.cpu_power_watts] {
+            *v = v.filter(|n| (0.0..=2_000.0).contains(n));
+        }
+        t.gpu_memory_total_bytes = t
+            .gpu_memory_total_bytes
+            .filter(|n| (1..=(1u64 << 40)).contains(n));
+        t.gpu_memory_used_bytes = t
+            .gpu_memory_used_bytes
+            .filter(|n| t.gpu_memory_total_bytes.is_some_and(|size| *n <= size));
+        t.fans.truncate(32);
         let system = &mut self.system;
+        system.validate_inventory();
         for (total, part) in [
             (
                 &mut system.memory_total_bytes,
@@ -623,9 +761,70 @@ mod tests {
 
     #[test]
     fn partial_snapshot_preserves_contract_keys_and_nulls() {
-        let value = snapshot();
+        let mut value = snapshot();
         let parsed: ControlSnapshot = serde_json::from_value(value.clone()).unwrap();
+        value["system"]["storagePhysicalTotalBytes"] = json!(null);
+        value["system"]["storageDevices"] = json!([]);
+        for key in [
+            "cpuFrequencyMhz",
+            "cpuPowerWatts",
+            "gpuMemoryTotalBytes",
+            "gpuMemoryUsedBytes",
+            "gpuPowerWatts",
+            "gpuCoreClockMhz",
+            "gpuMemoryClockMhz",
+        ] {
+            value["telemetry"][key] = json!(null);
+        }
         assert_eq!(serde_json::to_value(parsed).unwrap(), value);
+    }
+
+    #[test]
+    fn invalid_inventory_and_gpu_pairs_are_isolated() {
+        let mut data = snapshot();
+        let disk = json!({"id":"disk","totalBytes":200,"volumes":[
+            {"id":"one","mountPoint":"/","totalBytes":100,"usedBytes":60,"availableBytes":50,"usagePercent":60},
+            {"id":"two","mountPoint":null,"totalBytes":50,"usedBytes":0,"availableBytes":50,"usagePercent":0}]});
+        data["system"]["storageDevices"] = json!([disk]);
+        data["system"]["storagePhysicalTotalBytes"] = json!(400);
+        data["telemetry"]["gpuMemoryTotalBytes"] = json!(500);
+        data["telemetry"]["gpuMemoryUsedBytes"] = json!(501);
+        data["telemetry"]["cpuFrequencyMhz"] = json!("NaN");
+        let mut s = parse(data.clone(), Gates::NONE);
+        assert_eq!(s.telemetry.gpu_memory_used_bytes, None);
+        assert_eq!(s.telemetry.cpu_frequency_mhz, None);
+        assert_eq!(s.system.storage_physical_total_bytes, None);
+        for v in &s.system.storage_devices[0].volumes {
+            assert!(
+                v.used_bytes.is_none() && v.available_bytes.is_none() && v.usage_percent.is_none()
+            );
+        }
+        s.telemetry.gpu_power_watts = Some(f64::INFINITY);
+        assert!(s.validated().telemetry.gpu_power_watts.is_none());
+        for invalid in [json!([disk, disk]), json!([{"volumes":false}]), json!(null)] {
+            data["system"]["storageDevices"] = invalid;
+            let parsed = parse(data.clone(), Gates::ALL);
+            assert!(parsed.system.storage_devices.is_empty());
+            assert_eq!(parsed.telemetry.gpu_memory_total_bytes, Some(500));
+        }
+    }
+
+    #[test]
+    fn oversized_collections_and_invalid_mounts_cannot_inflate_totals() {
+        let mut data = snapshot();
+        let rows: Vec<_> = (0..=MAX_DISKS)
+            .map(|i| json!({"id":format!("disk-{i}"),"totalBytes":1,"volumes":[]}))
+            .collect();
+        data["system"]["storageDevices"] = json!(rows);
+        data["system"]["storagePhysicalTotalBytes"] = json!(rows.len());
+        let system = parse(data.clone(), Gates::NONE).system;
+        assert!(system.storage_devices.is_empty() && system.storage_physical_total_bytes.is_none());
+        data["system"]["storageDevices"] = json!([{"id":"disk","totalBytes":1,"volumes":[
+            {"id":"vol","mountPoint":"relative","totalBytes":1,"usedBytes":1,"availableBytes":0,"usagePercent":100}]}]);
+        data["system"]["storagePhysicalTotalBytes"] = json!(1);
+        let system = parse(data, Gates::NONE).system;
+        assert_eq!(system.storage_physical_total_bytes, Some(1));
+        assert!(system.storage_devices[0].volumes[0].usage_percent.is_none());
     }
 
     fn candidate() -> serde_json::Value {

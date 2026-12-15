@@ -11,6 +11,7 @@ use crate::{
     domain::gate::{Gates, GATED},
     errors::PredatorResult,
 };
+use anyhow::Context;
 use std::{
     fs::{self, File, OpenOptions},
     io::{ErrorKind, Read, Write},
@@ -135,7 +136,14 @@ fn locate(attribute: Attribute) -> PredatorResult<(Sense, String)> {
 pub(super) fn read(attribute: Attribute) -> PredatorResult<String> {
     let (_, path) = locate(attribute)?;
     let mut text = String::new();
-    File::open(path)?.take(64).read_to_string(&mut text)?;
+    File::open(path)
+        .and_then(|file| file.take(65).read_to_string(&mut text))
+        .with_context(|| format!("Cannot read driver attribute {}.", attribute.name()))?;
+    anyhow::ensure!(
+        text.len() <= 64,
+        "Oversized driver attribute {}.",
+        attribute.name()
+    );
     Ok(text.trim().to_owned())
 }
 
@@ -164,16 +172,48 @@ pub fn ensure_writable(attribute: Attribute) -> PredatorResult<()> {
 /// Only typed adapters call this, from the helper inside the lifecycle guard.
 pub(super) fn write(attribute: Attribute, value: &str) -> PredatorResult<()> {
     let path = writable_path(attribute)?;
-    OpenOptions::new()
+    let mut file = OpenOptions::new()
         .write(true)
-        .open(path)?
-        .write_all(format!("{value}\n").as_bytes())?;
+        .open(path)
+        .with_context(|| format!("Cannot open {} for writing.", attribute.name()))?;
+    write_once(&mut file, value)
+        .with_context(|| format!("Driver write unverified for {}.", attribute.name()))
+}
+
+// Each sysfs write is a separate request. Never send a partial suffix as
+// another command. The caller retains its lifecycle marker on any error.
+fn write_once(file: &mut impl Write, value: &str) -> PredatorResult<()> {
+    let line = format!("{value}\n");
+    anyhow::ensure!(
+        file.write(line.as_bytes())? == line.len(),
+        "Incomplete attribute write."
+    );
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn short_attribute_write_never_retries() {
+        struct Short(usize);
+        impl Write for Short {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                self.0 += 1;
+                Ok(1)
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let mut sink = Short(0);
+        assert!(write_once(&mut sink, "30").is_err());
+        assert_eq!(sink.0, 1);
+        let mut bytes = Vec::new();
+        write_once(&mut bytes, "0").unwrap();
+        assert_eq!(bytes, b"0\n");
+    }
 
     #[test]
     fn selection_rejects_conflicts_foreign_paths_and_other_models() {

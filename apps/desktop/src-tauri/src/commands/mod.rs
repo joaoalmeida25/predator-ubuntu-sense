@@ -1,6 +1,7 @@
 pub mod command_runner;
 pub mod control;
 pub mod fan_curve;
+mod lighting_history;
 pub mod performance;
 pub mod preferences;
 pub mod presets;

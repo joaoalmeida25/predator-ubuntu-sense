@@ -12,6 +12,7 @@ pub mod recovery;
 pub mod rgb;
 pub mod sense;
 pub mod snapshot;
+mod storage;
 pub mod telemetry;
 
 // Keep transport eligibility separate from whether metadata discovery completed.

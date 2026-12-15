@@ -18,5 +18,17 @@
     </defaults>
 
     <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/predator-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--contract-v2</annotate>
+  </action>
+  <action id="com.predatorubuntu.sense.local.routine">
+    <description>Adjust routine Predator hardware settings</description>
+    <message>Authenticate to adjust Predator settings temporarily</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/predator-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--routine-controls</annotate>
   </action>
 </policyconfig>
