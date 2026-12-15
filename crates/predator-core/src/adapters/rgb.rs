@@ -1,67 +1,33 @@
-use std::process::Command;
-
+//! Legacy `acer-rgb` tooling, read-only. Keyboard writes go through `lighting`.
 use crate::{
-    domain::rgb::{RgbColor, RgbDevice},
     errors::PredatorResult,
+    process::{installed, run},
 };
+use std::{fs, os::unix::fs::FileTypeExt};
 
-pub const ACER_RGB_COMMAND: &str = "acer-rgb";
 pub const ACER_RGB_DEVICE: &str = "/dev/acer-rgb";
 
+pub fn executable() -> Option<&'static str> {
+    ["/usr/bin/acer-rgb", "/usr/local/bin/acer-rgb"]
+        .into_iter()
+        .find(|p| installed(p))
+}
+
+pub fn device_available() -> bool {
+    fs::metadata(ACER_RGB_DEVICE).is_ok_and(|m| m.file_type().is_char_device())
+}
+
 pub fn get_rgb_state() -> PredatorResult<String> {
-    run_command(ACER_RGB_COMMAND, &["GET"])
-}
-
-pub fn set_static_color(device: RgbDevice, color: RgbColor, brightness: u8) -> PredatorResult<()> {
-    if brightness > 100 {
-        anyhow::bail!("brightness must be between 0 and 100");
-    }
-
-    for concrete_device in device.concrete_devices() {
-        set_static_color_for_single_device(concrete_device, color, brightness)?;
-    }
-
-    Ok(())
-}
-
-fn set_static_color_for_single_device(
-    device: RgbDevice,
-    color: RgbColor,
-    brightness: u8,
-) -> PredatorResult<()> {
-    let output = Command::new(ACER_RGB_COMMAND)
-        .args([
-            "SET",
-            &format!("dev={}", device.as_str()),
-            &format!("hidraw={}", ACER_RGB_DEVICE),
-            "effect=static",
-            &format!("bright={brightness}"),
-            &format!("r={}", color.r),
-            &format!("g={}", color.g),
-            &format!("b={}", color.b),
-            "zone=all",
-        ])
-        .output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        anyhow::bail!(
-            "failed to set RGB color for '{}': {}",
-            device.as_str(),
-            stderr.trim()
-        );
-    }
-
-    Ok(())
-}
-
-fn run_command(command: &str, args: &[&str]) -> PredatorResult<String> {
-    let output = Command::new(command).args(args).output()?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        anyhow::bail!("command failed '{}': {}", command, stderr.trim());
-    }
-
-    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    let program = executable().ok_or_else(|| anyhow::anyhow!("acer-rgb is unavailable"))?;
+    anyhow::ensure!(
+        device_available()
+            && super::driver_runtime::systemd_unit_is_active("acer-rgbd.service") == Some(true),
+        "RGB device or active daemon unconfirmed"
+    );
+    let state = run(program, &["GET"], 2)?;
+    anyhow::ensure!(
+        !state.is_empty() && state.len() <= 4096,
+        "Invalid RGB state size"
+    );
+    Ok(state)
 }

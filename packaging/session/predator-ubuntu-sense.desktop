@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Predator Ubuntu Sense
+TryExec=/usr/bin/predator-ubuntu-sense-desktop
+Exec=/usr/bin/predator-ubuntu-sense-desktop --session-login
+Terminal=false

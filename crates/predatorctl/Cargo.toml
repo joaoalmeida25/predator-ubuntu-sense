@@ -6,7 +6,21 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
+# Candidate hardware mutations. All off by default.
+[features]
+candidate-fan = ["predator-core/candidate-fan"]
+candidate-fan-manual = ["predator-core/candidate-fan-manual"]
+candidate-fan-curve = ["predator-core/candidate-fan-curve"]
+candidate-lighting = ["predator-core/candidate-lighting"]
+candidate-lighting-targets = ["predator-core/candidate-lighting-targets"]
+candidate-settings = ["predator-core/candidate-settings"]
+candidate-battery-calibration = ["predator-core/candidate-battery-calibration"]
+candidate-hotkeys = ["predator-core/candidate-hotkeys"]
+candidate-session = ["predator-core/candidate-session"]
+candidate-reapply = ["predator-core/candidate-reapply"]
+
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 predator-core = { path = "../predator-core" }
+serde_json = "1"

@@ -41,7 +41,7 @@ impl FromStr for PerformanceProfile {
     type Err = String;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value.trim() {
+        match value {
             "low-power" => Ok(Self::LowPower),
             "quiet" => Ok(Self::Quiet),
             "balanced" => Ok(Self::Balanced),

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policyconfig>
+  <vendor>Predator Ubuntu Sense</vendor>
+  <action id="com.predatorubuntu.sense.packaged">
+    <description>Run the packaged Predator Ubuntu Sense helper</description>
+    <message>Administrator authentication is required to change Predator hardware settings</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/predator-ubuntu-sense/predator-helper</annotate>
+  </action>
+</policyconfig>

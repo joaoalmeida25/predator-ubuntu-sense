@@ -6,6 +6,24 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
+# Candidate hardware access. All off by default. See docs/backend-hardware-matrix.md.
+# ENE lighting also needs PREDATOR_ENE_RGB_VALIDATION=1 at compilation (build.rs).
+[features]
+candidate-fan = []
+candidate-fan-manual = ["candidate-fan"]
+# Shadow evaluation only. The curve runtime write path stays blocked.
+candidate-fan-curve = []
+candidate-lighting = []
+candidate-lighting-targets = ["candidate-lighting"]
+candidate-settings = []
+candidate-battery-calibration = []
+candidate-hotkeys = []
+candidate-session = []
+candidate-reapply = ["candidate-session"]
+
 [dependencies]
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

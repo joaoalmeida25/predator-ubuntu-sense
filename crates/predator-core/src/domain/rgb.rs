@@ -9,9 +9,9 @@ pub struct RgbColor {
 
 impl RgbColor {
     pub fn from_hex(hex: &str) -> Result<Self, String> {
-        let value = hex.trim().trim_start_matches('#');
+        let value = hex.strip_prefix('#').unwrap_or(hex);
 
-        if value.len() != 6 {
+        if value.len() != 6 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(format!("invalid RGB hex color: {hex}"));
         }
 
@@ -31,7 +31,6 @@ pub enum RgbDevice {
     Keyboard,
     Lid,
     Button,
-    All,
 }
 
 impl RgbDevice {
@@ -40,14 +39,6 @@ impl RgbDevice {
             Self::Keyboard => "keyboard",
             Self::Lid => "lid",
             Self::Button => "button",
-            Self::All => "all",
-        }
-    }
-
-    pub fn concrete_devices(&self) -> Vec<RgbDevice> {
-        match self {
-            Self::All => vec![RgbDevice::Keyboard, RgbDevice::Lid, RgbDevice::Button],
-            device => vec![*device],
         }
     }
 }
@@ -62,12 +53,36 @@ impl FromStr for RgbDevice {
     type Err = String;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value.trim() {
+        match value {
             "keyboard" => Ok(Self::Keyboard),
             "lid" => Ok(Self::Lid),
             "button" => Ok(Self::Button),
-            "all" => Ok(Self::All),
             invalid => Err(format!("unsupported RGB device: {invalid}")),
         }
+    }
+}
+
+pub fn validate_lighting(
+    device: &str,
+    color: &str,
+    brightness: u8,
+) -> Result<(RgbDevice, RgbColor), String> {
+    if brightness > 100 {
+        return Err("Brightness must be between 0 and 100.".into());
+    }
+    Ok((device.parse()?, RgbColor::from_hex(color)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_ambiguous_or_malformed_targets() {
+        for value in ["##112233", "aébbb", "11223", "+02200", "000000 "] {
+            assert!(RgbColor::from_hex(value).is_err());
+        }
+        assert!(validate_lighting("all", "#ffffff", 10).is_err());
+        assert!(validate_lighting("lid", "#ffffff", 101).is_err());
+        assert!(validate_lighting("button", "#00fFAa", 0).is_ok());
     }
 }

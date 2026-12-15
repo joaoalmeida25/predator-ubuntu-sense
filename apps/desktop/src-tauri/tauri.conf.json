@@ -27,6 +27,26 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all"
+    "targets": [
+      "deb"
+    ],
+    "icon": [
+      "icons/icon.png"
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "pkexec",
+          "polkitd",
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0t64 | libgtk-3-0"
+        ],
+        "files": {
+          "/usr/bin/predatorctl": "../../../target/deb-inputs/predatorctl",
+          "/usr/lib/predator-ubuntu-sense/predator-helper": "../../../target/deb-inputs/predator-helper",
+          "/usr/share/polkit-1/actions/com.predatorubuntu.sense.packaged.policy": "../../../target/deb-inputs/com.predatorubuntu.sense.packaged.policy"
+        }
+      }
+    }
   }
 }

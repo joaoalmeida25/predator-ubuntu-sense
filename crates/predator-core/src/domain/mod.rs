@@ -1,2 +1,13 @@
+pub mod automation;
+pub mod battery;
+pub mod control;
+pub mod display;
+pub mod fan;
+pub mod fan_curve;
+pub mod fan_curve_runtime;
+pub mod gate;
+pub mod hotkey;
+pub mod lighting;
 pub mod performance;
+pub mod recovery;
 pub mod rgb;

@@ -1,41 +1,84 @@
-use std::fs;
-
-use crate::errors::PredatorResult;
-
-pub const BATTERY_LIMITER_PATH: &str = "/sys/devices/platform/acer-wmi/nitro_sense/battery_limiter";
+use super::{
+    device_settings::{read_bool, set_bool},
+    sense::{self, Attribute},
+    telemetry,
+};
+use crate::{
+    domain::battery::{preflight, CalibrationRequest, CalibrationState},
+    errors::PredatorResult,
+};
 
 pub fn get_battery_limiter() -> PredatorResult<bool> {
-    read_bool_from_sysfs(BATTERY_LIMITER_PATH)
+    read_bool(Attribute::BatteryLimiter)
 }
 
 pub fn set_battery_limiter(enabled: bool) -> PredatorResult<()> {
-    write_bool_to_sysfs(BATTERY_LIMITER_PATH, enabled)?;
+    ensure_limiter_idle()?;
+    set_bool(Attribute::BatteryLimiter, enabled, "battery limiter")
+}
 
-    let current = get_battery_limiter()?;
-
-    if current != enabled {
-        anyhow::bail!(
-            "failed to apply battery limiter. Expected '{}', current '{}'",
-            enabled,
-            current
-        );
-    }
-
+pub fn ensure_limiter_idle() -> PredatorResult<()> {
+    let device = sense::resolve()?;
+    anyhow::ensure!(
+        limiter_ready(device, get_battery_calibration().ok()),
+        "Limiter changes require confirmed idle calibration on Predator."
+    );
     Ok(())
 }
 
-fn read_bool_from_sysfs(path: &str) -> PredatorResult<bool> {
-    let value = fs::read_to_string(path)?.trim().to_string();
+/// Read-only. Requires the verified `predator_sense` directory.
+pub fn get_battery_calibration() -> PredatorResult<bool> {
+    read_bool(Attribute::BatteryCalibration)
+}
 
-    match value.as_str() {
-        "0" => Ok(false),
-        "1" => Ok(true),
-        invalid => anyhow::bail!("invalid boolean value '{}' at '{}'", invalid, path),
+/// Fresh readings for the calibration policy. Read-only.
+pub fn calibration_state() -> CalibrationState {
+    CalibrationState {
+        running: get_battery_calibration().ok(),
+        ac_connected: telemetry::ac_connected(),
+        battery_limiter: get_battery_limiter().ok(),
     }
 }
 
-fn write_bool_to_sysfs(path: &str, enabled: bool) -> PredatorResult<()> {
-    let value = if enabled { "1\n" } else { "0\n" };
-    fs::write(path, value)?;
+/// Read-only preflight for the CLI and the helper, before any marker exists.
+pub fn ensure_calibration_ready(request: CalibrationRequest) -> PredatorResult<()> {
+    sense::ensure_writable(Attribute::BatteryCalibration)?;
+    preflight(request, calibration_state()).map_err(anyhow::Error::msg)
+}
+
+/// Helper only, inside the lifecycle guard. One write, one readback, no retry.
+/// A refused start can read back as idle, which is reported as a mismatch and
+/// leaves the hold, the same as every other unverified setting.
+pub fn set_battery_calibration(request: CalibrationRequest) -> PredatorResult<()> {
+    ensure_calibration_ready(request)?;
+    let expected = request.running();
+    sense::write(
+        Attribute::BatteryCalibration,
+        if expected { "1" } else { "0" },
+    )?;
+    let current = get_battery_calibration()?;
+    anyhow::ensure!(
+        current == expected,
+        "failed to apply battery calibration. Expected '{expected}', current '{current}'"
+    );
     Ok(())
+}
+
+fn limiter_ready(device: sense::Sense, calibration: Option<bool>) -> bool {
+    device == sense::Sense::Nitro || calibration == Some(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_verified_nitro_is_exempt() {
+        for state in [Some(true), None, Some(false)] {
+            assert_eq!(
+                limiter_ready(sense::Sense::Predator, state),
+                state == Some(false)
+            );
+            assert!(limiter_ready(sense::Sense::Nitro, state));
+        }
+    }
 }

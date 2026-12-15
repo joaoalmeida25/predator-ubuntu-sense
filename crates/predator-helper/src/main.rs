@@ -1,28 +1,57 @@
 use anyhow::Result;
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use predator_core::{
     adapters::{
-        battery::set_battery_limiter,
-        device_settings::{set_backlight_timeout, set_boot_animation_sound},
-        driver_runtime::{
-            ensure_driver_runtime_ready, initialize_driver_runtime, DriverRuntimeFeature,
+        battery::{
+            ensure_calibration_ready, get_battery_limiter, set_battery_calibration,
+            set_battery_limiter,
         },
+        device_settings::{
+            get_backlight_timeout, get_boot_animation_sound, get_lcd_override, get_usb_charging,
+            set_backlight_timeout, set_boot_animation_sound, set_lcd_override, set_usb_charging,
+        },
+        driver_runtime::{
+            activity_label, ensure_driver_runtime_ready, initialize_driver_runtime,
+            validate_driver_model, DriverRuntimeFeature,
+        },
+        fan, lighting, performance,
         performance::set_profile,
+        sense::{self, Attribute},
     },
-    domain::performance::PerformanceProfile,
+    domain::{
+        battery::{CalibrationRequest, CALIBRATION_STARTED, CALIBRATION_STOPPED},
+        control::USB_CHARGING_LEVELS,
+        fan::FanRequest,
+        lighting::{LightingRequest, LightingTarget, ACCEPTED, PROBED},
+        performance::PerformanceProfile,
+        rgb::RgbColor,
+    },
 };
 
 #[derive(Parser)]
 #[command(name = "predator-helper")]
 #[command(about = "Privileged helper for Predator Ubuntu Sense")]
 struct Cli {
+    // Older binaries reject this flag before dispatching a write.
+    #[arg(long = "contract-v2", hide = true)]
+    contract_v2: bool,
+
+    #[arg(long, hide = true, requires = "contract_v2")]
+    build_gates: Option<String>,
+
+    // A v2 peer predating fail-closed state checks rejects this argument.
+    #[arg(long, hide = true, requires = "build_gates")]
+    require_hold_status: bool,
+
     #[command(subcommand)]
     command: Commands,
 }
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Set performance profile
+    #[command(hide = true)]
+    Compatibility,
+    /// Requires AC, Auto fans and independent fan recovery. Quiet and Eco request Auto before the profile write.
     Profile {
         #[command(subcommand)]
         command: ProfileCommand,
@@ -40,6 +69,18 @@ enum Commands {
         command: SettingsCommand,
     },
 
+    /// Manage fans (candidate, gated at build time)
+    Fan {
+        #[command(subcommand)]
+        command: FanCommand,
+    },
+
+    /// Manage keyboard lighting (candidate, gated at build time)
+    Lighting {
+        #[command(subcommand)]
+        command: LightingCommand,
+    },
+
     /// Manage driver runtime
     Drivers {
         #[command(subcommand)]
@@ -49,16 +90,23 @@ enum Commands {
 
 #[derive(Subcommand)]
 enum DriversCommand {
-    /// Initialize Linux driver runtime
-    Init,
+    /// Load the driver when absent. Loading may restore saved fan and profile state. Requires AC, supervision and independent fan recovery.
+    Init {
+        /// Confirm supervision, independent recovery and possible fan changes
+        #[arg(long, required = true)]
+        confirm_fan_effects: bool,
+    },
 }
 
 #[derive(Subcommand)]
 enum ProfileCommand {
-    /// Set performance profile
+    /// Requires AC, Auto fans and independent fan recovery. Quiet and Eco request Auto before the profile write.
     Set {
+        /// Confirm supervision, independent recovery and possible partial fan changes
+        #[arg(long, required = true)]
+        confirm_fan_effects: bool,
         /// Available values: low-power, quiet, balanced, balanced-performance, performance
-        profile: String,
+        profile: PerformanceProfile,
     },
 }
 
@@ -69,6 +117,49 @@ enum BatteryCommand {
         #[command(subcommand)]
         command: ToggleCommand,
     },
+
+    /// Start or stop a full calibration cycle (candidate, gated at build time)
+    Calibration {
+        #[command(subcommand)]
+        command: CalibrationCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum CalibrationCommand {
+    /// High impact. Needs AC, idle state and the limiter off.
+    Start {
+        #[arg(long = "confirm-high-impact")]
+        confirm: bool,
+    },
+    Stop,
+}
+
+impl CalibrationCommand {
+    fn request(&self) -> Result<CalibrationRequest> {
+        match self {
+            Self::Start { confirm: true } => Ok(CalibrationRequest::Start),
+            Self::Start { confirm: false } => {
+                anyhow::bail!("Battery calibration start needs explicit confirmation.")
+            }
+            Self::Stop => Ok(CalibrationRequest::Stop),
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum ProbeTarget {
+    Lid,
+    Button,
+}
+
+impl From<ProbeTarget> for LightingTarget {
+    fn from(target: ProbeTarget) -> Self {
+        match target {
+            ProbeTarget::Lid => Self::Lid,
+            ProbeTarget::Button => Self::Button,
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -84,6 +175,18 @@ enum SettingsCommand {
         #[command(subcommand)]
         command: ToggleCommand,
     },
+
+    /// Manage LCD override
+    LcdOverride {
+        #[command(subcommand)]
+        command: ToggleCommand,
+    },
+
+    /// Manage powered-off USB charging
+    UsbCharging {
+        #[command(subcommand)]
+        command: LevelCommand,
+    },
 }
 
 #[derive(Subcommand)]
@@ -95,22 +198,212 @@ enum ToggleCommand {
     Off,
 }
 
-fn main() -> Result<()> {
+#[derive(Subcommand)]
+enum LevelCommand {
+    /// Set the battery threshold: 0, 10, 20 or 30
+    Set { level: u8 },
+}
+
+#[derive(Subcommand)]
+enum FanCommand {
+    /// auto, max, or manual with CPU and GPU percentages
+    Set {
+        mode: String,
+        cpu: Option<u8>,
+        gpu: Option<u8>,
+    },
+}
+
+#[derive(Subcommand)]
+enum LightingCommand {
+    Keyboard {
+        color: String,
+        brightness: u8,
+    },
+    Zone {
+        zone: u8,
+        color: String,
+        brightness: u8,
+    },
+    Effect {
+        effect: String,
+        color: String,
+        brightness: u8,
+        speed: u8,
+        direction: u8,
+    },
+    /// Cover logo static color. There is no button write.
+    LidStatic {
+        color: String,
+        brightness: u8,
+    },
+    /// Explicit capability probe. Selects the target but sends no lighting report.
+    Probe {
+        #[arg(value_enum)]
+        target: ProbeTarget,
+    },
+}
+
+fn main() -> std::process::ExitCode {
+    predator_core::process::finish(dispatch())
+}
+
+fn fan_request(command: &FanCommand) -> Result<FanRequest> {
+    let FanCommand::Set { mode, cpu, gpu } = command;
+    FanRequest::parse(mode, *cpu, *gpu).map_err(anyhow::Error::msg)
+}
+
+fn lighting_request(command: &LightingCommand) -> Result<LightingRequest> {
+    let parse = |color: &str| RgbColor::from_hex(color).map_err(anyhow::Error::msg);
+    Ok(match command {
+        LightingCommand::Keyboard { color, brightness } => LightingRequest::Keyboard {
+            color: parse(color)?,
+            brightness: *brightness,
+        },
+        LightingCommand::Zone {
+            zone,
+            color,
+            brightness,
+        } => LightingRequest::Zone {
+            zone: *zone,
+            color: parse(color)?,
+            brightness: *brightness,
+        },
+        LightingCommand::Effect {
+            effect,
+            color,
+            brightness,
+            speed,
+            direction,
+        } => LightingRequest::Effect {
+            effect: effect.clone(),
+            color: parse(color)?,
+            brightness: *brightness,
+            speed: *speed,
+            direction: *direction,
+        },
+        LightingCommand::LidStatic { color, brightness } => LightingRequest::LidStatic {
+            color: parse(color)?,
+            brightness: *brightness,
+        },
+        LightingCommand::Probe { .. } => anyhow::bail!("A probe is not a lighting write."),
+    })
+}
+
+fn check_toggle(attribute: Attribute, get: fn() -> Result<bool>) -> Result<()> {
+    sense::ensure_writable(attribute)?;
+    get()?;
+    Ok(())
+}
+
+fn dispatch() -> Result<()> {
     let cli = Cli::parse();
 
-    match cli.command {
-        Commands::Profile { command } => handle_profile_command(command)?,
-        Commands::Battery { command } => handle_battery_command(command)?,
-        Commands::Settings { command } => handle_settings_command(command)?,
-        Commands::Drivers { command } => handle_drivers_command(command)?,
+    use predator_core::{lifecycle, process};
+    anyhow::ensure!(cli.contract_v2, "A matching predatorctl is required.");
+    // Keep the original standalone identity query available for diagnostics.
+    if cli.build_gates.is_some() || !matches!(cli.command, Commands::Compatibility) {
+        predator_core::domain::gate::Gates::compiled().check_peer(cli.build_gates.as_deref())?;
     }
+    if !matches!(cli.command, Commands::Compatibility) {
+        anyhow::ensure!(
+            cli.require_hold_status,
+            "Updated lifecycle-v2 caller required."
+        );
+        lifecycle::check_hold()?;
+    }
+    // Everything here is read-only. Gated or unsupported requests are rejected
+    // before the lifecycle marker exists.
+    match &cli.command {
+        Commands::Compatibility => {
+            println!("{}", process::CONTRACT);
+            return Ok(());
+        }
+        Commands::Profile {
+            command: ProfileCommand::Set { profile, .. },
+        } => {
+            ensure_driver_runtime_ready(DriverRuntimeFeature::PerformanceProfile)?;
+            performance::validate_profile(*profile)?;
+        }
+        Commands::Battery {
+            command: BatteryCommand::Limiter { .. },
+        } => {
+            predator_core::adapters::battery::ensure_limiter_idle()?;
+            check_toggle(Attribute::BatteryLimiter, get_battery_limiter)?;
+        }
+        Commands::Battery {
+            command: BatteryCommand::Calibration { command },
+        } => ensure_calibration_ready(command.request()?)?,
+        Commands::Settings { command } => match command {
+            SettingsCommand::BootSound { .. } => {
+                check_toggle(Attribute::BootAnimationSound, get_boot_animation_sound)?
+            }
+            SettingsCommand::BacklightTimeout { .. } => {
+                check_toggle(Attribute::BacklightTimeout, get_backlight_timeout)?
+            }
+            SettingsCommand::LcdOverride { .. } => {
+                check_toggle(Attribute::LcdOverride, get_lcd_override)?
+            }
+            SettingsCommand::UsbCharging {
+                command: LevelCommand::Set { level },
+            } => {
+                anyhow::ensure!(
+                    USB_CHARGING_LEVELS.contains(level),
+                    "USB charging level must be 0, 10, 20 or 30."
+                );
+                sense::ensure_writable(Attribute::UsbCharging)?;
+                get_usb_charging()?;
+            }
+        },
+        Commands::Fan { command } => fan::ensure_fan_writable(fan_request(command)?)?,
+        Commands::Lighting {
+            command: LightingCommand::Probe { target },
+        } => lighting::ensure_probe_ready((*target).into())?,
+        Commands::Lighting { command } => lighting::ensure_ready(&lighting_request(command)?)?,
+        Commands::Drivers { .. } => {
+            validate_driver_model()?;
+            // Read-only here. The same check repeats inside the guard.
+            predator_core::adapters::driver_runtime::ensure_init_preconditions()?;
+        }
+    }
+    lifecycle::guarded(|| match cli.command {
+        Commands::Compatibility => unreachable!(),
+        Commands::Profile { command } => handle_profile_command(command),
+        Commands::Battery { command } => handle_battery_command(command),
+        Commands::Settings { command } => handle_settings_command(command),
+        Commands::Fan { command } => handle_fan_command(&command),
+        Commands::Lighting { command } => handle_lighting_command(&command),
+        Commands::Drivers { command } => handle_drivers_command(command),
+    })
+}
 
+fn handle_fan_command(command: &FanCommand) -> Result<()> {
+    let request = fan_request(command)?;
+    fan::set_fan(request)?;
+    let pair = request.pair();
+    println!(
+        "Driver fan setting changed to '{}' (CPU {}, GPU {})",
+        pair.mode(),
+        pair.cpu,
+        pair.gpu
+    );
+    Ok(())
+}
+
+fn handle_lighting_command(command: &LightingCommand) -> Result<()> {
+    if let LightingCommand::Probe { target } = command {
+        lighting::probe((*target).into())?;
+        println!("{PROBED}");
+        return Ok(());
+    }
+    lighting::apply(&lighting_request(command)?)?;
+    println!("{ACCEPTED}");
     Ok(())
 }
 
 fn handle_drivers_command(command: DriversCommand) -> Result<()> {
     match command {
-        DriversCommand::Init => {
+        DriversCommand::Init { .. } => {
             let status = initialize_driver_runtime()?;
 
             println!("Driver runtime initialization finished");
@@ -127,8 +420,19 @@ fn handle_drivers_command(command: DriversCommand) -> Result<()> {
                 "platform_profile choices available: {}",
                 status.platform_profile_choices_available
             );
+            println!(
+                "platform_profile usable: {}",
+                status.platform_profile_usable
+            );
             println!("nitro_sense available: {}", status.nitro_sense_available);
-            println!("DAMX daemon active: {}", status.damx_daemon_active);
+            println!(
+                "predator_sense available: {}",
+                status.predator_sense_available
+            );
+            println!(
+                "DAMX daemon active: {}",
+                activity_label(status.damx_daemon_active)
+            );
         }
     }
 
@@ -137,16 +441,11 @@ fn handle_drivers_command(command: DriversCommand) -> Result<()> {
 
 fn handle_profile_command(command: ProfileCommand) -> Result<()> {
     match command {
-        ProfileCommand::Set { profile } => {
-            let profile = profile
-                .parse::<PerformanceProfile>()
-                .map_err(anyhow::Error::msg)?;
-
-            ensure_driver_runtime_ready(DriverRuntimeFeature::PerformanceProfile)?;
+        ProfileCommand::Set { profile, .. } => {
             set_profile(profile)?;
 
             println!(
-                "Performance profile changed to '{}' ({})",
+                "Performance profile changed to '{}' ({}). Fan cache reads Auto. Verify cooling independently.",
                 profile.as_str(),
                 profile.friendly_name()
             );
@@ -156,56 +455,128 @@ fn handle_profile_command(command: ProfileCommand) -> Result<()> {
     Ok(())
 }
 
+fn set_toggle(command: ToggleCommand, label: &str, set: fn(bool) -> Result<()>) -> Result<()> {
+    let enabled = matches!(command, ToggleCommand::On);
+    set(enabled)?;
+    println!("{label} {}", if enabled { "enabled" } else { "disabled" });
+    Ok(())
+}
+
 fn handle_battery_command(command: BatteryCommand) -> Result<()> {
     match command {
-        BatteryCommand::Limiter { command } => match command {
-            ToggleCommand::On => {
-                ensure_driver_runtime_ready(DriverRuntimeFeature::NitroSense)?;
-                set_battery_limiter(true)?;
-                println!("Battery limiter enabled");
-            }
-
-            ToggleCommand::Off => {
-                ensure_driver_runtime_ready(DriverRuntimeFeature::NitroSense)?;
-                set_battery_limiter(false)?;
-                println!("Battery limiter disabled");
-            }
-        },
+        BatteryCommand::Limiter { command } => {
+            set_toggle(command, "Battery limiter", set_battery_limiter)
+        }
+        BatteryCommand::Calibration { command } => {
+            let request = command.request()?;
+            set_battery_calibration(request)?;
+            println!(
+                "{}",
+                match request {
+                    CalibrationRequest::Start => CALIBRATION_STARTED,
+                    CalibrationRequest::Stop => CALIBRATION_STOPPED,
+                }
+            );
+            Ok(())
+        }
     }
-
-    Ok(())
 }
 
 fn handle_settings_command(command: SettingsCommand) -> Result<()> {
     match command {
-        SettingsCommand::BootSound { command } => match command {
-            ToggleCommand::On => {
-                ensure_driver_runtime_ready(DriverRuntimeFeature::NitroSense)?;
-                set_boot_animation_sound(true)?;
-                println!("Boot animation sound enabled");
-            }
+        SettingsCommand::BootSound { command } => {
+            set_toggle(command, "Boot animation sound", set_boot_animation_sound)
+        }
+        SettingsCommand::BacklightTimeout { command } => {
+            set_toggle(command, "Backlight timeout", set_backlight_timeout)
+        }
+        SettingsCommand::LcdOverride { command } => {
+            set_toggle(command, "LCD override", set_lcd_override)
+        }
+        SettingsCommand::UsbCharging {
+            command: LevelCommand::Set { level },
+        } => {
+            set_usb_charging(level)?;
+            println!("USB charging threshold set to {level}");
+            Ok(())
+        }
+    }
+}
 
-            ToggleCommand::Off => {
-                ensure_driver_runtime_ready(DriverRuntimeFeature::NitroSense)?;
-                set_boot_animation_sound(false)?;
-                println!("Boot animation sound disabled");
-            }
-        },
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        SettingsCommand::BacklightTimeout { command } => match command {
-            ToggleCommand::On => {
-                ensure_driver_runtime_ready(DriverRuntimeFeature::NitroSense)?;
-                set_backlight_timeout(true)?;
-                println!("Backlight timeout enabled");
-            }
-
-            ToggleCommand::Off => {
-                ensure_driver_runtime_ready(DriverRuntimeFeature::NitroSense)?;
-                set_backlight_timeout(false)?;
-                println!("Backlight timeout disabled");
-            }
-        },
+    fn parse(args: &str) -> Result<Cli, clap::Error> {
+        Cli::try_parse_from(std::iter::once("helper").chain(args.split_whitespace()))
     }
 
-    Ok(())
+    #[test]
+    fn only_fixed_commands_parse() {
+        for args in [
+            "profile set custom",
+            "settings boot-sound 1",
+            "drivers reload",
+            "rgb set lid",
+            "battery limiter on extra",
+            "fan pwm 1",
+            "fan set manual 60 60 60",
+            "lighting raw a4",
+            "lighting zone 1 ffffff 50 0f",
+            "settings battery-calibration on",
+            "lighting probe keyboard",
+            "lighting probe 0x83",
+            "lighting probe lid extra",
+            "lighting button-static ffffff 50",
+            "lighting lid-effect wave 00ff00 50 5 1",
+            "lighting lid-static 00ff00",
+            "battery calibration start --force",
+            "battery calibration on",
+            "battery calibration stop now",
+        ] {
+            assert!(parse(args).is_err(), "{args}");
+        }
+        assert!(parse("--contract-v2 drivers init").is_err());
+        assert!(parse("--contract-v2 drivers init --confirm-fan-effects").is_ok());
+        assert!(parse("--contract-v2 drivers init --confirm-fan-effects extra").is_err());
+        assert!(parse("--contract-v2 profile set quiet").is_err());
+        assert!(parse("--contract-v2 profile set quiet --confirm-fan-effects").is_ok());
+        assert!(parse("--contract-v2 profile set custom --confirm-fan-effects").is_err());
+        assert!(parse("--contract-v2 fan set manual 60 70").is_ok());
+        assert!(parse("--contract-v2 lighting effect wave 00ff00 50 5 1").is_ok());
+        assert!(parse("--contract-v2 lighting lid-static 00ff00 50").is_ok());
+        assert!(parse("--contract-v2 lighting lid-effect neon 00ff00 50 5").is_err());
+        assert!(parse("--contract-v2 lighting probe button").is_ok());
+        assert!(parse("--contract-v2 battery calibration stop").is_ok());
+    }
+
+    #[test]
+    fn calibration_start_needs_the_flag_and_probe_is_not_a_write() {
+        let Ok(Cli {
+            command:
+                Commands::Battery {
+                    command: BatteryCommand::Calibration { command },
+                },
+            ..
+        }) = parse("--contract-v2 battery calibration start")
+        else {
+            panic!("expected calibration start");
+        };
+        assert!(command.request().is_err());
+        let Ok(Cli {
+            command:
+                Commands::Battery {
+                    command: BatteryCommand::Calibration { command },
+                },
+            ..
+        }) = parse("--contract-v2 battery calibration start --confirm-high-impact")
+        else {
+            panic!("expected confirmed calibration start");
+        };
+        assert_eq!(command.request().unwrap(), CalibrationRequest::Start);
+        assert!(lighting_request(&LightingCommand::Probe {
+            target: ProbeTarget::Lid
+        })
+        .is_err());
+    }
 }
