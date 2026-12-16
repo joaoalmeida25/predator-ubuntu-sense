@@ -18,7 +18,7 @@ const OUTPUT_LIMIT: usize = 128 * 1024;
 pub const AUTH_DENIED: &str = "AUTH_DENIED: Authorization cancelled or denied.";
 pub const UNCERTAIN: &str = "MUTATION_UNCERTAIN:";
 pub const HOLD: &str = "MUTATION_UNCERTAIN: Hardware outcome unresolved. Stop writes and request administrator review.";
-pub const CONTRACT: &str = "predator-helper lifecycle-v2";
+pub const CONTRACT: &str = "predator-helper lifecycle-v2 desktop-session-v1";
 pub const MARKER: &str = "--contract-v2";
 
 pub fn uncertain(error: impl std::fmt::Display) -> anyhow::Error {
@@ -187,6 +187,16 @@ fn cleanup(mut child: Child) -> String {
             }
         }
     }
+}
+
+/// Retire only this owned direct child. A stuck subprocess retains its handle
+/// for bounded reaping on the next spawn.
+pub fn retire(child: Child) {
+    cleanup(child);
+}
+
+pub fn prepare_spawn() -> Result<()> {
+    reap_previous()
 }
 
 pub fn run(program: &str, args: &[&str], seconds: u64) -> Result<String> {

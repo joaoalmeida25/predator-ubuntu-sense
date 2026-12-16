@@ -51,7 +51,7 @@ const runtimeLabels = {
 export const Settings = (): ReactElement => {
   const {
     i18n,
-    session,
+    session, desktopPower,
     feedback,
     snapshotState,
     preferencesState,
@@ -122,6 +122,11 @@ export const Settings = (): ReactElement => {
           available: Object.values(snapshot.capabilities).filter(({ available }) => available).length,
           total: Object.keys(snapshot.capabilities).length,
         }) : i18n.t("common.notAvailable")}
+        desktopActive={desktopPower.active}
+        desktopWorking={desktopPower.connecting || desktopPower.busy}
+        desktopBusy={desktopPower.busy || desktopPower.connecting || pendingAction !== null || hardwareHold !== null}
+        desktopError={desktopPower.error}
+        onAuthorize={() => void desktopPower.connect()}
         sessionStatus={session.state.data}
         sessionError={session.state.error ?? session.state.data?.error ?? null}
         sessionBusy={pendingAction !== null}

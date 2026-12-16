@@ -52,6 +52,7 @@ pub fn run() {
     }
     tauri::Builder::default()
         .setup(move |app| {
+            commands::broker::setup(app.handle().clone());
             if let activation::Activation::Primary(instance) = activation {
                 instance.listen(app.handle().clone());
             }
@@ -60,6 +61,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             record_validation_event,
+            commands::broker::read_desktop_power,
+            commands::broker::authorize_desktop_controls,
             get_session_status,
             set_login_launch,
             save_session_review,
@@ -99,6 +102,7 @@ pub fn run() {
         .expect("error while building tauri application")
         .run(|_, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                commands::broker::close();
                 commands::session::close();
             }
         });

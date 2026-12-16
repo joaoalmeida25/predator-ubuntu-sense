@@ -50,7 +50,8 @@ export const getCpuMetrics = (
       id: "cpuPower",
       label: i18n.t("metric.power"),
       value: telemetry.cpuPowerWatts === null
-        ? i18n.t("metric.cpuEnergyUnavailable")
+        ? i18n.t(telemetry.desktopPowerStatus === "closed" ? "metric.cpuPowerLocked" :
+          telemetry.desktopPowerStatus === "busy" ? "metric.cpuPowerBusy" : "metric.cpuEnergyUnavailable")
         : formatWatts(i18n, telemetry.cpuPowerWatts),
     },
   ],

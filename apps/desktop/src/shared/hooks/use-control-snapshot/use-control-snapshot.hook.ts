@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getControlSnapshot } from "../../services/control/get-control-snapshot/get-control-snapshot.service";
+import type { DesktopPower } from "../../services/session/read-desktop-power/read-desktop-power.service";
 import type { AsyncState } from "../../types/async-state.type";
 import type { ControlSnapshot } from "../../types/control-snapshot.type";
 import { createCoalescedReader } from "../../utils/coalesced-reader.utils";
@@ -14,6 +15,7 @@ const loadSnapshot = async (): Promise<ControlSnapshot> => {
 };
 
 export const useControlSnapshot = (
+  desktopPower: DesktopPower,
   pollIntervalSeconds: number,
 ): UseControlSnapshotResult => {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -79,5 +81,19 @@ export const useControlSnapshot = (
     };
   }, [pollIntervalSeconds, reader]);
 
-  return { snapshotState, isRefreshing, refresh, refreshManually, readLatest };
+  const data = snapshotState.data;
+  const display = data ? {
+    ...snapshotState,
+    data: {
+      ...data,
+      telemetry: {
+        ...data.telemetry,
+        desktopPowerStatus: desktopPower.busy ? "busy" as const :
+          desktopPower.active ? "active" as const : "closed" as const,
+        cpuPowerWatts: desktopPower.watts ??
+          (snapshotState.status === "success" ? data.telemetry.cpuPowerWatts : null),
+      },
+    },
+  } : snapshotState;
+  return { snapshotState: display, isRefreshing, refresh, refreshManually, readLatest };
 };

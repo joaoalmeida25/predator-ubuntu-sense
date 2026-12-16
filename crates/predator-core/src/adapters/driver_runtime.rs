@@ -151,6 +151,9 @@ pub fn initialize_driver_runtime() -> PredatorResult<DriverRuntimeStatus> {
 }
 
 pub(super) fn systemd_unit_is_active(unit: &str) -> Option<bool> {
+    if !crate::process::installed("/usr/bin/systemctl") {
+        return None;
+    }
     service_state(
         run(
             "/usr/bin/systemctl",

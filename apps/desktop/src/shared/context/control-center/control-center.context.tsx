@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { useDesktopPower } from "../../hooks/use-desktop-power/use-desktop-power.hook";
 import { useSession } from "../../hooks/use-session/use-session.hook";
 import type { SessionControls } from "../../hooks/use-session/use-session.types";
 import { useControlAction } from "../../hooks/use-control-action/use-control-action.hook";
@@ -27,6 +28,7 @@ export interface ControlCenterValue
   i18n: Translator;
   presets: UsePresetLibraryResult;
   session: SessionControls;
+  desktopPower: ReturnType<typeof useDesktopPower>;
   canWrite: boolean;
 }
 
@@ -39,7 +41,9 @@ export const ControlCenterProvider = ({
 }): ReactElement => {
   const preferences = usePreferences();
   const i18n = useTranslator(preferences.preferencesState.data?.language);
+  const desktopPower = useDesktopPower();
   const snapshot = useControlSnapshot(
+    desktopPower,
     preferences.preferencesState.data?.pollIntervalSeconds ??
       DEFAULT_POLL_INTERVAL_SECONDS,
   );
@@ -57,6 +61,7 @@ export const ControlCenterProvider = ({
         ...preferences,
         ...snapshot,
         ...actions,
+        desktopPower,
         i18n,
         hardwareHold,
         presets, session,

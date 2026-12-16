@@ -83,7 +83,9 @@ export interface ExtendedTelemetry {
   gpuMemoryClockMhz: number | null;
 }
 
-export interface Telemetry extends BaseTelemetry, ExtendedTelemetry {}
+export interface Telemetry extends BaseTelemetry, ExtendedTelemetry {
+  desktopPowerStatus?: "closed" | "busy" | "active";
+}
 
 export interface PerformanceState {
   currentProfile: string | null;

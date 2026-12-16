@@ -131,7 +131,7 @@ class MigrationTests(unittest.TestCase):
             (self.private / name).mkdir(mode=0o700)
         current = config.local_policy()
         # Reconstruct the historical single-action bytes before deriving the legacy fixture.
-        historical = current.split(b'  <action id="com.predatorubuntu.sense.local.routine">')[0] + b"</policyconfig>\n"
+        historical = current.split(b'  <action id="com.predatorubuntu.sense.local.desktop-session">')[0] + b"</policyconfig>\n"
         historical = historical.replace(b'    <annotate key="org.freedesktop.policykit.exec.argv1">--contract-v2</annotate>\n', b"")
         old = (historical.replace(b"sense.local", b"sense.helper")
                .replace(b">no<", b">auth_admin<")
@@ -162,9 +162,26 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(config.CLI.read_bytes(), b"new cli")
         self.assertEqual(config.HELPER.read_bytes(), b"new helper")
         self.assertEqual(config.POLICY.read_bytes(), config.local_policy())
-        self.assertEqual(config.local_policy().count(b"<allow_active>auth_admin_keep</allow_active>"), 1)
-        self.assertIn(b'key="org.freedesktop.policykit.exec.argv1">--routine-controls</annotate>', config.local_policy())
+        self.assertEqual(config.local_policy().count(b"<allow_active>auth_admin_keep</allow_active>"), 0)
+        self.assertIn(b'key="org.freedesktop.policykit.exec.argv1">--desktop-session-v1</annotate>', config.local_policy())
         self.assertIn(b"<allow_active>auth_admin</allow_active>", config.local_policy())
+
+    def test_r6_policy_reconciles_only_with_verified_backups(self):
+        r6 = (config.local_policy().replace(b".local.desktop-session", b".local.routine")
+              .replace(b"Authorize this Predator desktop session", b"Adjust routine Predator hardware settings")
+              .replace(b"Administrator authentication allows this desktop to adjust routine Predator settings and read CPU package power until the session ends",
+                       b"Authenticate to adjust Predator settings temporarily")
+              .replace(b"--desktop-session-v1", b"--routine-controls"))
+        start = r6.index(b".local.routine")
+        r6 = r6[:start] + r6[start:].replace(b">auth_admin<", b">auth_admin_keep<")
+        self.assertEqual(sha256(r6).hexdigest(), config.R6_POLICY_SHA)
+        self.put(config.POLICY, r6, 0o644)
+        with self.assertRaises(PermissionError):
+            self.migrate()
+        config.RULE.unlink()
+        self.put(self.private / "backup" / config.POLICY.name, r6, 0o600)
+        self.migrate()
+        self.assertEqual(config.POLICY.read_bytes(), config.local_policy())
 
     def test_conflicts_precede_any_change(self):
         for target in [*self.original, self.private / "v2" / config.CLI.name,
@@ -271,7 +288,7 @@ class MigrationTests(unittest.TestCase):
 
 class PackageTests(unittest.TestCase):
     def test_control(self):
-        deps = "pkexec, polkitd, libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0"
+        deps = "pkexec, polkitd, libdbus-1-3, libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0"
         deb.verify_control("0.1.0", deps)
         with self.assertRaises(ValueError):
             deb.verify_control("0.1.0", deps.replace("polkitd", "other"))

@@ -1,3 +1,5 @@
+use std::fmt::Write as _;
+mod session;
 use anyhow::Result;
 use clap::{Parser, Subcommand, ValueEnum};
 use predator_core::{
@@ -37,7 +39,7 @@ struct Cli {
     contract_v2: bool,
 
     #[arg(long, hide = true, requires = "contract_v2")]
-    routine_controls: bool,
+    routine_once: bool,
 
     #[arg(long, hide = true, requires = "contract_v2")]
     build_gates: Option<String>,
@@ -45,6 +47,9 @@ struct Cli {
     // A v2 peer predating fail-closed state checks rejects this argument.
     #[arg(long, hide = true, requires = "build_gates")]
     require_hold_status: bool,
+
+    #[arg(long, hide = true, requires = "contract_v2")]
+    peer_r7: bool,
 
     #[command(subcommand)]
     command: Commands,
@@ -402,16 +407,18 @@ fn check_routine_session() -> Result<()> {
 }
 
 fn dispatch() -> Result<()> {
+    use predator_core::broker::ENTRY;
+    let first = std::env::args_os().nth(1);
+    if first.as_deref() == Some(std::ffi::OsStr::new(ENTRY)) {
+        let gates = session::arguments(std::env::args().skip(1))?;
+        return session::serve(&gates);
+    }
     let cli = Cli::parse();
-    // The cached Polkit action matches only this exact first argument.
-    let first_is_routine = std::env::args_os()
-        .nth(1)
-        .is_some_and(|a| a == "--routine-controls");
     anyhow::ensure!(
-        cli.routine_controls == first_is_routine,
-        "Invalid routine authorization mode."
+        first.as_deref() == Some(std::ffi::OsStr::new(predator_core::process::MARKER)),
+        "Invalid authorization entrypoint"
     );
-    if cli.routine_controls {
+    if cli.routine_once {
         anyhow::ensure!(
             routine_allowed(&cli.command),
             "Operation requires fresh administrator authentication."
@@ -427,18 +434,28 @@ fn dispatch() -> Result<()> {
     }
     if !matches!(cli.command, Commands::Compatibility) {
         anyhow::ensure!(
-            cli.require_hold_status,
+            cli.require_hold_status && cli.peer_r7,
             "Updated lifecycle-v2 caller required."
         );
         lifecycle::check_hold()?;
     }
-    // Everything here is read-only. Gated or unsupported requests are rejected
-    // before the lifecycle marker exists.
-    match &cli.command {
-        Commands::Compatibility => {
-            println!("{}", process::CONTRACT);
-            return Ok(());
-        }
+    if matches!(cli.command, Commands::Compatibility) {
+        println!("{}", process::CONTRACT);
+        return Ok(());
+    }
+    preflight(&cli.command)?;
+    if cli.routine_once {
+        check_routine_session()?;
+    }
+    let mut output = String::new();
+    lifecycle::guarded(|| execute(cli.command, &mut output))?;
+    print!("{output}");
+    Ok(())
+}
+
+fn preflight(command: &Commands) -> Result<()> {
+    match command {
+        Commands::Compatibility => anyhow::bail!("Not a mutation"),
         Commands::Profile {
             command: ProfileCommand::Set { profile, .. },
         } => {
@@ -486,144 +503,173 @@ fn dispatch() -> Result<()> {
             predator_core::adapters::driver_runtime::ensure_init_preconditions()?;
         }
     }
-    if cli.routine_controls {
-        check_routine_session()?;
-    }
-    lifecycle::guarded(|| match cli.command {
-        Commands::Compatibility => unreachable!(),
-        Commands::Profile { command } => handle_profile_command(command),
-        Commands::Battery { command } => handle_battery_command(command),
-        Commands::Settings { command } => handle_settings_command(command),
-        Commands::Fan { command } => handle_fan_command(&command),
-        Commands::Lighting { command } => handle_lighting_command(&command),
-        Commands::Drivers { command } => handle_drivers_command(command),
-    })
+    Ok(())
 }
 
-fn handle_fan_command(command: &FanCommand) -> Result<()> {
+fn execute(command: Commands, output: &mut String) -> Result<()> {
+    match command {
+        Commands::Compatibility => unreachable!(),
+        Commands::Profile { command } => handle_profile_command(command, output),
+        Commands::Battery { command } => handle_battery_command(command, output),
+        Commands::Settings { command } => handle_settings_command(command, output),
+        Commands::Fan { command } => handle_fan_command(&command, output),
+        Commands::Lighting { command } => handle_lighting_command(&command, output),
+        Commands::Drivers { command } => handle_drivers_command(command, output),
+    }
+}
+
+fn handle_fan_command(command: &FanCommand, output: &mut String) -> Result<()> {
     let request = fan_request(command)?;
     fan::set_fan(request)?;
     let pair = request.pair();
-    println!(
+    writeln!(
+        output,
         "Driver fan setting reads '{}' (CPU {}, GPU {}). Verify cooling independently.",
         pair.mode(),
         pair.cpu,
         pair.gpu
-    );
+    )?;
     Ok(())
 }
 
-fn handle_lighting_command(command: &LightingCommand) -> Result<()> {
+fn handle_lighting_command(command: &LightingCommand, output: &mut String) -> Result<()> {
     if let LightingCommand::Probe { target } = command {
         lighting::probe((*target).into())?;
-        println!("{PROBED}");
+        writeln!(output, "{PROBED}")?;
         return Ok(());
     }
     lighting::apply(&lighting_request(command)?)?;
-    println!("{ACCEPTED}");
+    writeln!(output, "{ACCEPTED}")?;
     Ok(())
 }
 
-fn handle_drivers_command(command: DriversCommand) -> Result<()> {
+fn handle_drivers_command(command: DriversCommand, output: &mut String) -> Result<()> {
     match command {
         DriversCommand::Init { .. } => {
             let status = initialize_driver_runtime()?;
 
-            println!("Driver runtime initialization finished");
-            println!("linuwu_sense loaded: {}", status.linuwu_sense_loaded);
-            println!(
+            writeln!(output, "Driver runtime initialization finished")?;
+            writeln!(
+                output,
+                "linuwu_sense loaded: {}",
+                status.linuwu_sense_loaded
+            )?;
+            writeln!(
+                output,
                 "platform_profile module loaded: {}",
                 status.platform_profile_module_loaded
-            );
-            println!(
+            )?;
+            writeln!(
+                output,
                 "platform_profile available: {}",
                 status.platform_profile_available
-            );
-            println!(
+            )?;
+            writeln!(
+                output,
                 "platform_profile choices available: {}",
                 status.platform_profile_choices_available
-            );
-            println!(
+            )?;
+            writeln!(
+                output,
                 "platform_profile usable: {}",
                 status.platform_profile_usable
-            );
-            println!("nitro_sense available: {}", status.nitro_sense_available);
-            println!(
+            )?;
+            writeln!(
+                output,
+                "nitro_sense available: {}",
+                status.nitro_sense_available
+            )?;
+            writeln!(
+                output,
                 "predator_sense available: {}",
                 status.predator_sense_available
-            );
-            println!(
+            )?;
+            writeln!(
+                output,
                 "DAMX daemon active: {}",
                 activity_label(status.damx_daemon_active)
-            );
+            )?;
         }
     }
 
     Ok(())
 }
 
-fn handle_profile_command(command: ProfileCommand) -> Result<()> {
+fn handle_profile_command(command: ProfileCommand, output: &mut String) -> Result<()> {
     match command {
         ProfileCommand::Set { profile, .. } => {
             set_profile(profile)?;
 
-            println!(
+            writeln!(output,
                 "Performance profile changed to '{}' ({}). Fan cache reads Auto. Verify cooling independently.",
                 profile.as_str(),
                 profile.friendly_name()
-            );
+            )?;
         }
     }
 
     Ok(())
 }
 
-fn set_toggle(command: ToggleCommand, label: &str, set: fn(bool) -> Result<()>) -> Result<()> {
+fn set_toggle(
+    command: ToggleCommand,
+    label: &str,
+    set: fn(bool) -> Result<()>,
+    output: &mut String,
+) -> Result<()> {
     let enabled = matches!(command, ToggleCommand::On);
     set(enabled)?;
-    println!(
+    writeln!(
+        output,
         "Driver reports {label} {}. Physical effect unverified.",
         if enabled { "enabled" } else { "disabled" }
-    );
+    )?;
     Ok(())
 }
 
-fn handle_battery_command(command: BatteryCommand) -> Result<()> {
+fn handle_battery_command(command: BatteryCommand, output: &mut String) -> Result<()> {
     match command {
         BatteryCommand::Limiter { command } => {
-            set_toggle(command, "Battery limiter", set_battery_limiter)
+            set_toggle(command, "Battery limiter", set_battery_limiter, output)
         }
         BatteryCommand::Calibration { command } => {
             let request = command.request()?;
             set_battery_calibration(request)?;
-            println!(
+            writeln!(
+                output,
                 "{}",
                 match request {
                     CalibrationRequest::Start => CALIBRATION_STARTED,
                     CalibrationRequest::Stop => CALIBRATION_STOPPED,
                 }
-            );
+            )?;
             Ok(())
         }
     }
 }
 
-fn handle_settings_command(command: SettingsCommand) -> Result<()> {
+fn handle_settings_command(command: SettingsCommand, output: &mut String) -> Result<()> {
     match command {
-        SettingsCommand::BootSound { command } => {
-            set_toggle(command, "Boot animation sound", set_boot_animation_sound)
-        }
+        SettingsCommand::BootSound { command } => set_toggle(
+            command,
+            "Boot animation sound",
+            set_boot_animation_sound,
+            output,
+        ),
         SettingsCommand::BacklightTimeout { command } => {
-            set_toggle(command, "Backlight timeout", set_backlight_timeout)
+            set_toggle(command, "Backlight timeout", set_backlight_timeout, output)
         }
         SettingsCommand::LcdOverride { command } => {
-            set_toggle(command, "LCD override", set_lcd_override)
+            set_toggle(command, "LCD override", set_lcd_override, output)
         }
         SettingsCommand::UsbCharging {
             command: LevelCommand::Set { level },
         } => {
             set_usb_charging(level)?;
-            println!("Driver reports USB charging threshold {level}. Physical effect unverified.");
+            writeln!(
+                output,
+                "Driver reports USB charging threshold {level}. Physical effect unverified."
+            )?;
             Ok(())
         }
     }
@@ -652,11 +698,8 @@ mod tests {
             "settings boot-sound off",
             "settings usb-charging set 20",
         ] {
-            let cli = parse(&format!("--routine-controls --contract-v2 {args}")).unwrap();
-            assert!(
-                cli.routine_controls && routine_allowed(&cli.command),
-                "{args}"
-            );
+            let cli = parse(&format!("--routine-once --contract-v2 {args}")).unwrap();
+            assert!(cli.routine_once && routine_allowed(&cli.command), "{args}");
         }
         for args in [
             "compatibility",
@@ -665,7 +708,7 @@ mod tests {
             "lighting probe lid",
             "lighting probe button",
         ] {
-            let cli = parse(&format!("--routine-controls --contract-v2 {args}")).unwrap();
+            let cli = parse(&format!("--routine-once --contract-v2 {args}")).unwrap();
             assert!(!routine_allowed(&cli.command), "{args}");
         }
     }

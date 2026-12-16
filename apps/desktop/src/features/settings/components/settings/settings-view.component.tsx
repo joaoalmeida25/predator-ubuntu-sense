@@ -11,6 +11,7 @@ import type { SettingsViewProps } from "./settings-view.types";
 
 export const SettingsView = ({
   i18n,
+  desktopActive, desktopWorking, desktopBusy, desktopError, onAuthorize,
   sessionStatus, sessionError, sessionBusy, onLaunchChange, onClearReview, onReloadSession,
   canObserve, observing, onObserve, held, recoveryLines,
   intervalValue, language, onLanguageChange, capabilitySummary,
@@ -98,6 +99,19 @@ export const SettingsView = ({
         </PanelCardView>
 
         <PanelCardView title={i18n.t("settings.session")}>
+          <p className={controls.hint} role="status">
+            {i18n.t(desktopWorking ? "settings.controlsBusy" : desktopActive ? "settings.controlsActive" : "settings.controlsClosed")}
+          </p>
+          {!desktopActive && (
+            <button type="button" className={controls.button} disabled={desktopBusy} onClick={onAuthorize}>
+              {i18n.t("settings.authorizeControls")}
+            </button>
+          )}
+          {desktopError && !desktopActive && (
+            <p role="alert" className={styles.error}>
+              <TechnicalTextView i18n={i18n} message={describeTechnical(i18n, desktopError)} showOriginal={false} />
+            </p>
+          )}
           <label className={controls.checkRow}>
             <input type="checkbox" checked={sessionStatus?.launch ?? false}
               disabled={sessionBusy || !sessionStatus?.enabled}

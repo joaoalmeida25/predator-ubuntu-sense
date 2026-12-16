@@ -20,15 +20,15 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/predator-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">--contract-v2</annotate>
   </action>
-  <action id="com.predatorubuntu.sense.local.routine">
-    <description>Adjust routine Predator hardware settings</description>
-    <message>Authenticate to adjust Predator settings temporarily</message>
+  <action id="com.predatorubuntu.sense.local.desktop-session">
+    <description>Authorize this Predator desktop session</description>
+    <message>Administrator authentication allows this desktop to adjust routine Predator settings and read CPU package power until the session ends</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
-      <allow_active>auth_admin_keep</allow_active>
+      <allow_active>auth_admin</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/local/bin/predator-helper</annotate>
-    <annotate key="org.freedesktop.policykit.exec.argv1">--routine-controls</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--desktop-session-v1</annotate>
   </action>
 </policyconfig>

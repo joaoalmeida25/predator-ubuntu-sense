@@ -30,7 +30,8 @@ PACKAGED = (Path("/usr/bin/predatorctl"), Path("/usr/bin/predator-ubuntu-sense-d
             POLICY.with_name("com.predatorubuntu.sense.packaged.policy"))
 # Byte identities from 312cdc5 and the reviewed local lifecycle-v2 policy.
 OLD_POLICY_SHA = "77631721965b15102fd9cfc1d8d65adfc9b5027bb0ff92c0d6881019f0f41a52"
-POLICY_SHA = "d7f1a6e33405fab2462634ee690682a591974d513200180306fadaa726e03619"
+R6_POLICY_SHA = "d7f1a6e33405fab2462634ee690682a591974d513200180306fadaa726e03619"
+POLICY_SHA = "7e600936cea81fbce044e49fa6817cbb07fea354c806eca8997ca12e0e728f74"
 OLD_OPTIONS = b"options linuwu_sense predator_v4=1 enable_all=1\n"
 BOOT = {
     Path("/etc/modprobe.d/predator-ubuntu-sense.conf"):
@@ -197,7 +198,9 @@ def migrate_local(digests):
     if existing(RULE) is not None:
         old[RULE] = LEGACY
     old[CLI] = verified(CLI, 0o755, digests[0])
-    old[POLICY] = verified(POLICY, 0o644, OLD_POLICY_SHA)
+    old[POLICY] = verified(POLICY, 0o644)
+    if sha256(old[POLICY]).hexdigest() not in (OLD_POLICY_SHA, R6_POLICY_SHA):
+        raise PermissionError("Preserving unrecognized predecessor policy.")
     for path, data in old.items():
         if verified(private / "backup" / path.name, 0o600) != data:
             raise PermissionError(f"Missing matching private backup for {path}")

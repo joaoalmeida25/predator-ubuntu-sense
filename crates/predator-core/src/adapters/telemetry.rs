@@ -349,16 +349,163 @@ fn watts(
     (a, limit, start): (u64, u64, Instant),
     (b, max, end): (u64, u64, Instant),
 ) -> Option<f64> {
+    average_watts(
+        (a, limit, start),
+        (b, max, end),
+        Duration::from_millis(50)..=Duration::from_millis(500),
+        2000.0,
+    )
+}
+
+fn average_watts(
+    (a, limit, start): (u64, u64, Instant),
+    (b, max, end): (u64, u64, Instant),
+    interval: std::ops::RangeInclusive<Duration>,
+    ceiling: f64,
+) -> Option<f64> {
     let dt = end.checked_duration_since(start)?;
-    // Skip resets and wraps rather than guessing how many occurred.
-    if max != limit
-        || b >= max
-        || !(Duration::from_millis(50)..=Duration::from_millis(500)).contains(&dt)
-    {
+    if max != limit || a >= max || b >= max || !interval.contains(&dt) {
         return None;
     }
-    let power = b.checked_sub(a)? as f64 / 1e6 / dt.as_secs_f64();
-    (power <= 2000.0).then_some(power)
+    let watts = b.checked_sub(a)? as f64 / 1e6 / dt.as_secs_f64();
+    (watts.is_finite() && watts <= ceiling).then_some(watts)
+}
+
+// A broker owns its baseline. Replacing the zone or closing the connection
+// discards it. Neither the timestamp nor the counter is part of the protocol.
+#[derive(Clone, Copy)]
+struct EnergyReading {
+    zone: (u64, u64),
+    counter: (u64, u64, Instant),
+}
+
+#[derive(Default)]
+pub struct PackagePower {
+    attempted: Option<Instant>,
+    previous: Option<EnergyReading>,
+    aggregate: Option<f64>,
+}
+
+impl PackagePower {
+    pub fn sample(&mut self) {
+        self.update(Instant::now(), trusted_energy);
+    }
+
+    fn update(&mut self, now: Instant, read: impl FnOnce() -> Option<EnergyReading>) {
+        if self
+            .attempted
+            .is_some_and(|last| now.saturating_duration_since(last) < Duration::from_secs(1))
+        {
+            return;
+        }
+        self.attempted = Some(now);
+        let before = self.previous.take();
+        self.previous = read().filter(|r| {
+            r.counter.0 < r.counter.1
+                && r.counter
+                    .2
+                    .checked_duration_since(now)
+                    .is_some_and(|lag| lag <= Duration::from_millis(250))
+        });
+        self.aggregate = before.zip(self.previous).and_then(|(a, b)| {
+            // If a full range fits in the elapsed interval at the ceiling, an
+            // apparently increasing reading could conceal a wrap.
+            if a.zone != b.zone
+                || b.counter
+                    .2
+                    .checked_duration_since(a.counter.2)?
+                    .as_secs_f64()
+                    * 500e6
+                    >= b.counter.1 as f64
+            {
+                return None;
+            }
+            average_watts(
+                a.counter,
+                b.counter,
+                Duration::from_secs(1)..=Duration::from_secs(3),
+                500.0,
+            )
+        });
+    }
+
+    pub fn watts(&self, now: Instant) -> Option<f64> {
+        (now.checked_duration_since(self.previous?.counter.2)? <= Duration::from_secs(2))
+            .then_some(self.aggregate)?
+    }
+}
+
+fn trusted_energy() -> Option<EnergyReading> {
+    energy_at(
+        Path::new("/sys/class/powercap/intel-rapl:0"),
+        Path::new("/sys/devices/virtual/powercap/intel-rapl/intel-rapl:0"),
+    )
+}
+
+fn energy_at(alias: &Path, path: &Path) -> Option<EnergyReading> {
+    use std::{
+        ffi::CStr,
+        os::{
+            fd::{AsRawFd, FromRawFd},
+            unix::fs::{MetadataExt, OpenOptionsExt},
+        },
+    };
+    if alias.canonicalize().ok()? != path || path.canonicalize().ok()? != path {
+        return None;
+    }
+    let zone = File::options()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(path)
+        .ok()?;
+    let meta = zone.metadata().ok()?;
+    let attribute = |key: &CStr| -> Option<String> {
+        // The open directory pins one kernel zone across all three attributes.
+        let fd = unsafe {
+            libc::openat(
+                zone.as_raw_fd(),
+                key.as_ptr(),
+                libc::O_RDONLY | libc::O_NONBLOCK | libc::O_CLOEXEC | libc::O_NOFOLLOW,
+            )
+        };
+        if fd < 0 {
+            return None;
+        }
+        let file = unsafe { File::from_raw_fd(fd) };
+        let m = file.metadata().ok()?;
+        let mut stat = std::mem::MaybeUninit::uninit();
+        if unsafe { libc::fstatfs(fd, stat.as_mut_ptr()) } != 0
+            || unsafe { stat.assume_init() }.f_type != libc::SYSFS_MAGIC
+            || m.dev() != meta.dev()
+            || !m.is_file()
+            || m.uid() != 0
+            || m.gid() != 0
+            || m.mode() & 0o022 != 0
+        {
+            return None;
+        }
+        let mut raw = String::new();
+        file.take(32).read_to_string(&mut raw).ok()?;
+        if raw.len() >= 32 {
+            return None;
+        }
+        Some(raw.strip_suffix('\n').unwrap_or(&raw).to_owned())
+    };
+    if attribute(c"name")? != "package-0" {
+        return None;
+    }
+    let counter = |key| {
+        let s = attribute(key)?;
+        s.bytes()
+            .all(|b| b.is_ascii_digit())
+            .then(|| s.parse::<u64>().ok())?
+    };
+    let range = counter(c"max_energy_range_uj")?;
+    let value = counter(c"energy_uj")?;
+    Some(EnergyReading {
+        zone: (meta.dev(), meta.ino()),
+        counter: (value, range, Instant::now()),
+    })
 }
 
 // Linuwu-Sense 4483b6c, C 5282–5286, 5387–5416, 5462–5479.
@@ -484,6 +631,70 @@ pub fn sample() -> (System, Telemetry) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn synthetic_tree_and_other_aliases_cannot_supply_privileged_power() {
+        use std::os::unix::fs::symlink;
+        let dir = std::env::temp_dir().join(format!("r7-package-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let zone = dir.join("intel-rapl:0");
+        fs::create_dir(&zone).unwrap();
+        let alias = dir.join("alias");
+        symlink(&zone, &alias).unwrap();
+        for (key, value) in [
+            ("name", "package-0"),
+            ("energy_uj", "42"),
+            ("max_energy_range_uj", "9000"),
+        ] {
+            fs::write(zone.join(key), value).unwrap();
+        }
+        assert!(energy_at(&alias, &zone).is_none());
+        assert!(energy_at(&alias, &dir).is_none());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn broker_package_power_cadence_freshness_and_counter_discontinuities() {
+        let now = Instant::now();
+        let at = |seconds| now + Duration::from_secs(seconds);
+        let range = 1_000_000_000;
+        let counter = |value, range, ts| {
+            Some(EnergyReading {
+                zone: (1, 2),
+                counter: (value, range, ts),
+            })
+        };
+        let mut power = PackagePower::default();
+        assert_eq!(power.watts(now), None);
+        power.update(now, || counter(10, range, now));
+        power.update(now + Duration::from_millis(999), || panic!("over-sampled"));
+        power.update(at(1), || counter(20_000_010, range, at(1)));
+        assert_eq!(power.watts(at(1)), Some(20.0));
+        assert_eq!(power.watts(at(4)), None);
+        power.update(at(4), || counter(21, range, at(4)));
+        assert_eq!(power.watts(at(4)), None);
+        power.update(at(5), || counter(42, range + 1, at(5)));
+        assert_eq!(power.watts(at(5)), None);
+        power.update(at(6), || counter(600_000_042, range + 1, at(6)));
+        assert_eq!(power.watts(at(6)), None);
+        power.update(at(7), || None);
+        power.update(at(7), || panic!("unsupported source retried early"));
+        power.update(at(8), || counter(1, 0, at(8)));
+        assert_eq!(power.watts(at(8)), None);
+        power.update(at(9), || counter(2, range, at(9)));
+        assert_eq!(power.watts(at(9)), None);
+        power.update(at(14), || counter(3, range, at(14)));
+        assert_eq!(power.watts(at(14)), None);
+        power.update(at(15), || {
+            Some(EnergyReading {
+                zone: (1, 3),
+                counter: (4, range, at(15)),
+            })
+        });
+        assert_eq!(power.watts(at(15)), None);
+        power.update(at(16), || counter(7, range, at(17)));
+        assert_eq!(power.watts(at(17)), None);
+    }
+
     #[test]
     fn acer_fallback_is_exact_and_unambiguous() {
         use std::os::unix::fs::symlink;

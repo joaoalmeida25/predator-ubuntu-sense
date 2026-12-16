@@ -111,17 +111,45 @@ pub fn check_hold_before_dispatch() -> Result<()> {
 
 /// Only the administrator provisions state after checking for pending work.
 pub fn guarded(operation: impl FnOnce() -> Result<()>) -> Result<()> {
-    let dir = Path::new(STATE);
-    check_hold()?;
     use crate::process::{request_ack, BEGIN, VERIFIED};
+    check_hold()?;
     locked(
-        dir,
+        Path::new(STATE),
         || request_ack(BEGIN),
         || {
             operation()?;
             request_ack(VERIFIED)
         },
     )
+}
+
+/// A lost session exchange after BEGIN is attempted retains the marker, even
+/// when the peer's acknowledgment was lost before the effect.
+pub fn guarded_session(
+    authorized: impl Fn() -> Result<()>,
+    begin: impl FnOnce() -> Result<()>,
+    effect: impl FnOnce() -> Result<()>,
+    verified: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    check_hold()?;
+    locked_session(Path::new(STATE), authorized, begin, effect, verified)
+}
+
+fn locked_session(
+    dir: &Path,
+    authorized: impl Fn() -> Result<()>,
+    begin: impl FnOnce() -> Result<()>,
+    effect: impl FnOnce() -> Result<()>,
+    verified: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    locked(dir, &authorized, || {
+        begin()?;
+        authorized()?;
+        effect()?;
+        authorized()?;
+        verified()?;
+        authorized()
+    })
 }
 
 fn locked(
@@ -184,6 +212,32 @@ mod tests {
     use super::*;
     use std::fs::DirBuilder;
     use std::os::unix::fs::{symlink, DirBuilderExt, PermissionsExt};
+
+    #[test]
+    fn broker_revocation_and_ack_loss_preserve_only_uncertain_markers() {
+        use std::cell::Cell;
+        let dir = std::env::temp_dir().join(format!("r7-lifecycle-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        fs::create_dir(dir.join("private")).unwrap();
+        for fail_at in 0..=7 {
+            let index = Cell::new(0);
+            let step = || -> Result<()> {
+                assert!(dir.join(PENDING).is_file());
+                index.set(index.get() + 1);
+                ensure!(index.get() != fail_at, "session lost");
+                Ok(())
+            };
+            let result = locked_session(&dir, step, step, step, step);
+            assert_eq!(result.is_ok(), fail_at == 0);
+            assert_eq!(dir.join(PENDING).exists(), fail_at >= 2);
+            if fail_at >= 2 {
+                assert!(result.unwrap_err().to_string().starts_with(UNCERTAIN));
+                assert!(locked_session(&dir, || panic!("replay"), step, step, step).is_err());
+                fs::remove_file(dir.join(PENDING)).unwrap(); // fixture administrator
+            }
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn metadata_only_probe_fails_closed() {

@@ -1,4 +1,5 @@
 mod helper;
+mod session;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -48,12 +49,18 @@ struct Cli {
     #[arg(long, hide = true, requires = "build_gates")]
     require_hold_status: bool,
 
+    #[arg(long, hide = true, requires = "contract_v2")]
+    peer_r7: bool,
+
     #[command(subcommand)]
     command: Commands,
 }
 
 #[derive(Subcommand)]
 enum Commands {
+    #[command(hide = true)]
+    DesktopSession,
+
     /// Read one control snapshot as JSON
     Snapshot,
 
@@ -343,10 +350,18 @@ fn main() -> std::process::ExitCode {
 fn dispatch() -> Result<()> {
     let cli = Cli::parse();
     if cli.contract_v2 {
+        anyhow::ensure!(cli.peer_r7, "Matching desktop peer required.");
         predator_core::domain::gate::Gates::compiled().check_peer(cli.build_gates.as_deref())?;
     }
 
     match cli.command {
+        Commands::DesktopSession => {
+            anyhow::ensure!(
+                cli.contract_v2 && cli.require_hold_status,
+                "Matching desktop required"
+            );
+            return session::launch(cli.build_gates.as_deref().unwrap_or_default());
+        }
         Commands::Snapshot => {
             let (status, error) = helper::preflight();
             println!(

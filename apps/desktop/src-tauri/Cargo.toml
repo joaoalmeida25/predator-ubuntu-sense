@@ -34,3 +34,4 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 predator-core = { path = "../../../crates/predator-core" }
 uuid = { version = "1", features = ["v4"] }
+libc = "0.2"

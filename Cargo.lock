@@ -2652,6 +2652,8 @@ name = "predator-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "dbus",
+ "libc",
  "serde",
  "serde_json",
  "sha2",
@@ -2670,6 +2672,7 @@ dependencies = [
 name = "predator-ubuntu-sense-desktop"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "predator-core",
  "serde",
  "serde_json",
@@ -2685,6 +2688,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "libc",
  "predator-core",
  "serde_json",
 ]

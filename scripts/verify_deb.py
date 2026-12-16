@@ -21,18 +21,20 @@ def require(condition, detail):
 def verify_control(version, dependencies):
     require(version == "0.1.0", f"Unexpected version {version}")
     groups = [re.sub(r"\s*\([^)]*\)", "", group).strip() for group in dependencies.split(",")]
-    for dependency in ("pkexec", "polkitd", "libwebkit2gtk-4.1-0"):
+    for dependency in ("pkexec", "polkitd", "libdbus-1-3", "libwebkit2gtk-4.1-0"):
         require(dependency in groups, f"Missing dependency {dependency}")
     require(any(group in ("libgtk-3-0", "libgtk-3-0t64", "libgtk-3-0t64 | libgtk-3-0")
                 for group in groups), "Missing GTK dependency")
 
 
 def verify_policy(data):
+    reviewed = Path(__file__).resolve().parents[1] / "apps/desktop/src-tauri" / Path(POLICY).name
+    require(data == reviewed.read_bytes(), "Packaged policy differs from reviewed bytes")
     root = ElementTree.fromstring(data)
     actions = root.findall("action")
     expected_actions = {
         "com.predatorubuntu.sense.packaged": ("--contract-v2", "auth_admin"),
-        "com.predatorubuntu.sense.packaged.routine": ("--routine-controls", "auth_admin_keep"),
+        "com.predatorubuntu.sense.packaged.desktop-session": ("--desktop-session-v1", "auth_admin"),
     }
     require(len(actions) == 2 and {action.get("id") for action in actions} == set(expected_actions),
             "Unexpected Polkit actions")

@@ -10,6 +10,11 @@ import type { SessionStatus } from "../../../../shared/types/session.type";
 
 export interface SettingsViewProps {
   i18n: Translator;
+  desktopWorking: boolean;
+  desktopActive: boolean;
+  desktopBusy: boolean;
+  desktopError: string | null;
+  onAuthorize: () => void;
   sessionStatus: SessionStatus | null;
   sessionError: string | null;
   sessionBusy: boolean;

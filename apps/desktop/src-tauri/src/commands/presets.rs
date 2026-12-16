@@ -300,9 +300,10 @@ impl Preset {
                 }
                 let result = execute(change);
                 failed |= result.is_err();
-                cancelled = result
-                    .as_ref()
-                    .is_err_and(|e| e.starts_with(predator_core::process::AUTH_DENIED));
+                cancelled = result.as_ref().is_err_and(|e| {
+                    e.starts_with(predator_core::process::AUTH_DENIED)
+                        || e.starts_with("SESSION_CLOSED:")
+                });
                 held = result
                     .as_ref()
                     .is_err_and(|e| e.starts_with(predator_core::process::UNCERTAIN));
@@ -466,16 +467,18 @@ pub async fn apply_preset(
             )?;
         }
         let current = snapshot()?;
-        preset.apply(|change| {
-            if current.runtime.mutation_hold {
-                return Err(predator_core::process::HOLD.into());
-            }
-            if !reviewed_features.contains(&change.feature()) || !change.supported(&current) {
-                return Err(
-                    "UNSUPPORTED: Unavailable at review or preflight. No request sent.".into(),
-                );
-            }
-            super::lighting_history::execute(&app, change)
+        super::broker::preset(|| {
+            preset.apply(|change| {
+                if current.runtime.mutation_hold {
+                    return Err(predator_core::process::HOLD.into());
+                }
+                if !reviewed_features.contains(&change.feature()) || !change.supported(&current) {
+                    return Err(
+                        "UNSUPPORTED: Unavailable at review or preflight. No request sent.".into(),
+                    );
+                }
+                super::lighting_history::execute(&app, change)
+            })
         })
     })
     .await
