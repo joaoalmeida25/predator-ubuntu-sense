@@ -4,27 +4,27 @@
   margin: 0;
   padding: 0;
   border: 0;
-  gap: var(--spacing-sm);
+  gap: var(--space-1);
 }
 
 .hexRow {
   display: grid;
-  grid-template-columns: auto minmax(0, 112px) auto;
+  grid-template-columns: auto minmax(0, 120px) auto;
   align-items: center;
   justify-content: start;
-  gap: var(--spacing-xs);
+  gap: var(--spacing-sm);
 }
 
 .hex {
-  padding-inline: var(--spacing-xs);
+  padding-inline: var(--spacing-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .channels {
   display: grid;
   align-items: end;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-sm);
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-1);
 }
 
 .channelLabel {
@@ -47,7 +47,7 @@
 .swatches {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-xs);
+  gap: var(--spacing-sm);
 }
 
 .preview,
@@ -57,20 +57,21 @@
 }
 
 .preview {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
 }
 
 .swatch {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   padding: 0;
+  border-radius: 50%;
   cursor: pointer;
 }
 
 .swatch[aria-pressed="true"] {
-  outline: 1px solid var(--color-text);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
 }
 
 .swatch:disabled {
@@ -79,6 +80,6 @@
 }
 
 .swatch:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-cyan);
   outline-offset: 2px;
 }

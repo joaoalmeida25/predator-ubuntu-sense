@@ -1,6 +1,66 @@
 .fields {
   display: grid;
   align-items: end;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-1);
+}
+
+/* Zone and effect actions stay separate groups divided by a hairline. */
+.section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-1);
+}
+
+.fields.section {
+  display: grid;
+}
+
+.brightness {
+  max-width: 420px;
+}
+
+.zoneField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.zoneLabel {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.zoneButton {
+  width: 44px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  background: var(--color-panel-soft);
+  cursor: pointer;
+  font-weight: var(--font-weight-strong);
+}
+
+.zoneButton:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.zoneButton[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-surface);
+}
+
+.zoneButton:disabled {
+  opacity: 0.45;
 }

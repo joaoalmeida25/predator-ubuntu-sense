@@ -129,6 +129,11 @@ export const esES: Dictionary = {
   "storage.unmounted": "No montado",
   "storage.usage": "{used} en uso · {free} libres",
   "storage.noVolumes": "No se indicaron volúmenes en esta unidad.",
+  "storage.physical": "Capacidad física {size}",
+  "storage.partial": "Parcial",
+  "storage.measuredArea": "Área medida: {size}",
+  "storage.usedLabel": "En uso",
+  "storage.freeLabel": "Libre",
   "storage.rootVolume": "Volumen del sistema",
   "storage.rootOnly":
     "Solo se indicó el volumen del sistema. La lista de unidades no está disponible.",

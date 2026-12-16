@@ -1,13 +1,21 @@
+/* Open region by default: only a hairline divides groups. */
 .card {
   display: flex;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: var(--space-1);
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-2) 0 0;
+  background: transparent;
+}
+
+.boxed {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  padding: 16px;
-  background: var(--color-panel);
+  padding: var(--space-2);
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .header {
@@ -22,6 +30,7 @@
   color: var(--color-text);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-strong);
+  letter-spacing: -0.005em;
 }
 
 .header span {

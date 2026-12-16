@@ -16,58 +16,74 @@ export const PowerView = ({
   settings,
 }: PowerViewProps): ReactElement => {
   return (
-    <div className={styles.grid}>
-      <PanelCardView title={i18n.t("metric.battery")}>
-        <MetricRingView {...batteryMetric} />
-        <p className={styles.ac}>{i18n.t("dashboard.ac")}: {acLabel}</p>
-      </PanelCardView>
+    <div className={styles.page}>
+      <div className={styles.hero}>
+        <PanelCardView title={i18n.t("metric.battery")}>
+          <div className={styles.battery}>
+            <MetricRingView {...batteryMetric} />
+            <p className={styles.ac}>
+              <span>{i18n.t("dashboard.ac")}</span>
+              <strong>{acLabel}</strong>
+            </p>
+          </div>
+        </PanelCardView>
 
-      <PanelCardView title={i18n.t("power.calibration")}>
-        <p className={styles.state}>{i18n.t("power.currentState")}: {calibration.running === null
-          ? i18n.t("common.notAvailable") : i18n.t(calibration.running ? "power.calibration.running" : "power.calibration.idle")}</p>
-        <p className={controls.hint}>
-          {i18n.t("power.calibration.help")}
-        </p>
-        {!calibration.capability.available ? (
-          <CapabilityNoticeView i18n={i18n} reason={calibration.capability.reason} />
-        ) : (
-          <>
-            {calibration.running === false && (
-              <label className={controls.checkRow}>
-                <input type="checkbox" checked={calibration.confirmed}
-                  disabled={calibration.disabled}
-                  onChange={(event) => calibration.onConfirm(event.target.checked)} />
-                {i18n.t("power.calibration.consent")}
-              </label>
-            )}
-            <button className={controls.button} type="button"
-              disabled={calibration.disabled || (!calibration.running && !calibration.confirmed)}
-              onClick={calibration.onRequest}>
-              {i18n.t(calibration.isPending ? "power.pending" : calibration.running ? "power.calibration.stop" : "power.calibration.start")}
-            </button>
-          </>
-        )}
-      </PanelCardView>
-
-      {settings.map((setting) => (
-        <PanelCardView key={setting.id} title={setting.title}>
-          <p className={controls.hint}>{setting.description}</p>
-          <p className={styles.state}>
-            {i18n.t("power.currentState")}: <strong>{setting.stateLabel}</strong>
+        <PanelCardView title={i18n.t("power.calibration")}>
+          <p className={styles.state}>{i18n.t("power.currentState")}: <strong>{calibration.running === null
+            ? i18n.t("common.notAvailable") : i18n.t(calibration.running ? "power.calibration.running" : "power.calibration.idle")}</strong></p>
+          <p className={controls.hint}>
+            {i18n.t("power.calibration.help")}
           </p>
-          {setting.capability.available ? (
-            <OptionGroupView
-              ariaLabel={setting.title}
-              pendingLabel={i18n.t("power.pending")}
-              options={setting.options}
-              isDisabled={setting.isDisabled}
-              onSelect={setting.onSelect}
-            />
+          {!calibration.capability.available ? (
+            <CapabilityNoticeView i18n={i18n} reason={calibration.capability.reason} />
           ) : (
-            <CapabilityNoticeView i18n={i18n} reason={setting.capability.reason} />
+            <>
+              {calibration.running === false && (
+                <label className={controls.checkRow}>
+                  <input type="checkbox" checked={calibration.confirmed}
+                    disabled={calibration.disabled}
+                    onChange={(event) => calibration.onConfirm(event.target.checked)} />
+                  {i18n.t("power.calibration.consent")}
+                </label>
+              )}
+              <div className={controls.actionRow}>
+                <button className={controls.button} type="button"
+                  disabled={calibration.disabled || (!calibration.running && !calibration.confirmed)}
+                  onClick={calibration.onRequest}>
+                  {i18n.t(calibration.isPending ? "power.pending" : calibration.running ? "power.calibration.stop" : "power.calibration.start")}
+                </button>
+              </div>
+            </>
           )}
         </PanelCardView>
-      ))}
+      </div>
+
+      <div className={styles.settings}>
+        {settings.map((setting) => (
+          <section key={setting.id} className={styles.row}>
+            <div className={styles.info}>
+              <h2>{setting.title}</h2>
+              <p className={controls.hint}>{setting.description}</p>
+            </div>
+            <div className={styles.control}>
+              <p className={styles.state}>
+                {i18n.t("power.currentState")}: <strong>{setting.stateLabel}</strong>
+              </p>
+              {setting.capability.available ? (
+                <OptionGroupView
+                  ariaLabel={setting.title}
+                  pendingLabel={i18n.t("power.pending")}
+                  options={setting.options}
+                  isDisabled={setting.isDisabled}
+                  onSelect={setting.onSelect}
+                />
+              ) : (
+                <CapabilityNoticeView i18n={i18n} reason={setting.capability.reason} />
+              )}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 };

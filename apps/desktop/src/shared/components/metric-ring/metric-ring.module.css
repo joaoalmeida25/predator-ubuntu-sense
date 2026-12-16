@@ -9,12 +9,17 @@
 
 .ring {
   display: grid;
-  width: 104px;
-  height: 104px;
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
   background:
-    radial-gradient(circle at center, var(--color-panel) 0 62%, transparent 63%),
+    radial-gradient(
+      circle at center,
+      var(--color-ring-hole) 0 72%,
+      transparent 73%
+    ),
     conic-gradient(currentColor var(--metric-progress), var(--color-track) 0);
 }
 

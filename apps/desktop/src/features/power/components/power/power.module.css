@@ -1,20 +1,91 @@
-.grid {
+.page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hero {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.battery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .ac,
 .state {
   margin: 0;
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--font-size-md);
 }
 
-.ac {
-  text-align: center;
+.ac span,
+.ac strong {
+  display: block;
+}
+
+.ac strong {
+  margin-top: 4px;
+  color: var(--color-green);
+  font-size: var(--font-size-lg);
 }
 
 .state strong {
   color: var(--color-text);
+}
+
+/* Settings are rows divided by hairlines, not boxes. */
+.settings {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-2) 0;
+}
+
+.info {
+  min-width: 0;
+}
+
+.info h2 {
+  margin: 0 0 4px;
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-strong);
+}
+
+.info h2::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  content: "";
+}
+
+.control {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+@media (max-width: 1100px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

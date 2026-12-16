@@ -1,6 +1,12 @@
 .metrics {
   display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: var(--spacing-md);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.readings {
+  min-width: 180px;
+  flex: 1 1 180px;
 }

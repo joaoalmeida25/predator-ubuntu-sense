@@ -1,21 +1,27 @@
+/* Preferences and features side by side; the advanced area spans below. */
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   align-items: start;
-  gap: 14px;
+  gap: var(--space-3) var(--space-4);
 }
 
 .column {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-2);
+}
+
+.column:last-child {
+  grid-column: 1 / -1;
 }
 
 .form {
   display: flex;
+  max-width: 460px;
   flex-direction: column;
-  gap: 11px;
+  gap: var(--space-1);
 }
 
 .error {
@@ -62,10 +68,59 @@
 }
 
 .advanced > summary {
-  padding: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-1) 0;
+  color: var(--color-muted);
   cursor: pointer;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
 }
 
 .advanced > article {
   margin-top: var(--spacing-md);
+}
+
+.capabilities {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.capabilityRow {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.capabilityInfo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.capabilityInfo p {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  margin: 4px 0 0;
+}
+
+.available, .unavailable {
+  flex-shrink: 0;
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+
+.available {
+  color: var(--color-green);
+}
+
+.unavailable {
+  color: var(--color-muted);
 }

@@ -168,10 +168,23 @@ export const SettingsView = ({
       <div className={styles.column}>
         <PanelCardView title={i18n.t("settings.capabilities")} label={capabilitySummary}>
           <p className={controls.hint}>{i18n.t("settings.capabilityNote")}</p>
-          <DetailListView
-            items={capabilityItems}
-            emptyMessage={i18n.t("common.notReported")}
-          />
+          {capabilityItems.length === 0 ? (
+            <p className={controls.hint}>{i18n.t("common.notReported")}</p>
+          ) : (
+            <ul className={styles.capabilities}>
+              {capabilityItems.map((item) => (
+                <li className={styles.capabilityRow} key={item.id}>
+                  <div className={styles.capabilityInfo}>
+                    <span>{item.label}</span>
+                    {!item.available ? <p>{item.value}</p> : null}
+                  </div>
+                  <span className={item.available ? styles.available : styles.unavailable}>
+                    {i18n.t(item.available ? "common.available" : "common.unavailable")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </PanelCardView>
       </div>
 

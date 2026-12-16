@@ -9,37 +9,16 @@ import { getFanModeLabel } from "../../../../shared/i18n/label.utils";
 import { getProfileVisual } from "../../config/performance-profile-visuals.config";
 import { usePerformanceControls } from "../../hooks/use-performance-controls/use-performance-controls.hook";
 import { FanControl } from "../fan-control/fan-control.component";
-import { FanCurvePanel } from "../fan-curve/fan-curve.component";
-import { ActiveProfileView } from "./active-profile-view.component";
 import { PerformanceView } from "./performance-view.component";
 
 export const Performance = (): ReactElement => {
-  const { i18n, snapshotState, canWrite, pendingAction } = useControlCenter();
+  const { i18n, canWrite, pendingAction } = useControlCenter();
   const { changeProfile, changeFanMode } = usePerformanceControls();
-  const reported = snapshotState.data?.performance;
-  const activeProfile = reported?.profiles.find((profile) => profile.isCurrent);
-  // The current ID is still shown when the system reports no choices for it.
-  const activeId = activeProfile?.id ?? reported?.currentProfile ?? null;
-  const activeVisual =
-    activeId !== null
-      ? getProfileVisual({
-          id: activeId,
-          label: activeProfile?.label ?? activeId,
-          isCurrent: true,
-        }, i18n)
-      : null;
 
   return (
     <PageLayoutView
       title={i18n.t("nav.performance")}
       description={i18n.t("performance.description")}
-      actions={
-        <ActiveProfileView
-          title={activeVisual?.title ?? i18n.t("common.notAvailable")}
-          label={i18n.t("dashboard.activeProfile")}
-          tone={activeVisual?.tone ?? null}
-        />
-      }
     >
       <SnapshotGate>
         {({ telemetry, performance, capabilities }) => (
@@ -75,7 +54,6 @@ export const Performance = (): ReactElement => {
                 reported={performance.fanSpeed}
               />
             }
-            fanCurve={<FanCurvePanel capability={capabilities.fanCurve} />}
             onProfileChange={(profile) => void changeProfile(profile)}
             onFanModeChange={(mode) => void changeFanMode(mode)}
           />

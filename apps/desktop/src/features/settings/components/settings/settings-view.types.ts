@@ -38,7 +38,7 @@ export interface SettingsViewProps {
   isSaving: boolean;
   appVersion: string;
   runtimeItems: DetailListItem[];
-  capabilityItems: DetailListItem[];
+  capabilityItems: (DetailListItem & { available: boolean })[];
   diagnostics: string[];
   rawStatus: RawStatusData | null;
   rawStatusError: string | null;

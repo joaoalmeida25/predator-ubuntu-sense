@@ -78,7 +78,7 @@ export const PresetsView = ({
           ) : null}
           {isLoading ? <p className={controls.hint}>{i18n.t("presets.loading")}</p> : null}
           {!isLoading && !loadError && items.length === 0 ? (
-            <p className={controls.hint}>{i18n.t("presets.empty")}</p>
+            <p className={styles.empty}>{i18n.t("presets.empty")}</p>
           ) : null}
 
           <ul className={styles.list}>

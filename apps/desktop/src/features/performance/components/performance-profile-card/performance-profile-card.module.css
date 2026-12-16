@@ -11,32 +11,18 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  padding: 17px 16px 15px;
+  padding: 24px 16px 20px;
   color: currentColor;
-  background:
-    linear-gradient(145deg, rgba(10, 14, 31, 0.82), rgba(3, 6, 18, 0.76)),
-    var(--color-panel);
-  box-shadow: var(--shadow-panel);
+  background: rgba(255, 255, 255, 0.025);
   cursor: pointer;
   font: inherit;
   text-align: center;
-  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.profileCard::before {
-  position: absolute;
-  inset: -88px 15% auto;
-  height: 168px;
-  border-radius: 50%;
-  background: radial-gradient(circle, currentColor, transparent 72%);
-  content: "";
-  filter: blur(34px);
-  opacity: 0.16;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
 .profileCard:hover:not(:disabled) {
-  transform: translateY(-2px);
   border-color: color-mix(in srgb, currentColor 42%, transparent);
+  background: rgba(255, 255, 255, 0.045);
 }
 
 .profileCard:focus-visible {
@@ -49,12 +35,12 @@
 }
 
 .profileCardActive {
-  border-color: color-mix(in srgb, currentColor 78%, white 8%);
-  box-shadow: 0 0 42px color-mix(in srgb, currentColor 34%, transparent), var(--shadow-panel);
+  border-color: color-mix(in srgb, currentColor 70%, transparent);
+  background: color-mix(in srgb, currentColor 7%, transparent);
 }
 
 .profileCardApplying {
-  animation: applyingPulse 1.2s ease-in-out infinite;
+  border-color: var(--color-cyan);
 }
 
 .profileCardUnavailable {
@@ -75,9 +61,8 @@
 }
 
 .statusDotActive {
-  border-color: rgba(32, 233, 140, 0.58);
+  border-color: rgba(63, 207, 142, 0.58);
   background: var(--color-green);
-  box-shadow: 0 0 14px rgba(32, 233, 140, 0.58), inset 0 0 0 2px rgba(3, 6, 18, 0.36);
 }
 
 .statusDotInactive {
@@ -86,9 +71,8 @@
 }
 
 .statusDotApplying {
-  border-color: rgba(38, 217, 255, 0.48);
+  border-color: rgba(79, 207, 232, 0.48);
   background: var(--color-cyan);
-  box-shadow: 0 0 16px rgba(38, 217, 255, 0.46), inset 0 0 0 2px rgba(3, 6, 18, 0.34);
   animation: statusDotPulse 1.1s ease-in-out infinite;
 }
 
@@ -110,8 +94,7 @@
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 3.6;
-  filter: drop-shadow(0 0 12px currentColor);
+  stroke-width: 3.2;
 }
 
 .profileTitle,
@@ -124,7 +107,7 @@
 .profileTitle {
   color: var(--color-text);
   font-size: clamp(18px, 1.25vw, 20px);
-  font-weight: 950;
+  font-weight: var(--font-weight-strong);
 }
 
 .profileDescription {
@@ -154,16 +137,8 @@
   color: var(--color-magenta);
 }
 
-@keyframes applyingPulse {
-  50% {
-    transform: translateY(-2px);
-    box-shadow: 0 0 52px color-mix(in srgb, currentColor 42%, transparent), var(--shadow-panel);
-  }
-}
-
 @keyframes statusDotPulse {
   50% {
     background: var(--color-purple-strong);
-    box-shadow: 0 0 18px rgba(167, 100, 255, 0.58), inset 0 0 0 2px rgba(3, 6, 18, 0.34);
   }
 }

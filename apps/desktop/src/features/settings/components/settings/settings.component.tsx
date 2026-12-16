@@ -88,6 +88,7 @@ export const Settings = (): ReactElement => {
         return {
           id,
           label: i18n.t(label),
+          available: capability.available,
           value: capability.available
             ? i18n.t("common.available")
             : describeReason(i18n, capability.reason).text,

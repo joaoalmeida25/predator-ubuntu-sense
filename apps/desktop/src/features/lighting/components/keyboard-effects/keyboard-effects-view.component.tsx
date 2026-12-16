@@ -38,38 +38,43 @@ export const KeyboardEffectsView = ({
   return (
     <PanelCardView title={i18n.t("lighting.zonesEffects")} label={i18n.t("lighting.keyboard")}>
       <LightingColorEditorView {...colorEditor} i18n={i18n} isDisabled={isDisabled} />
-      <div className={styles.fields}>
-        <label className={controls.field}>
-          {i18n.t("lighting.hardwareBrightness")} · {i18n.number(draft.brightness / 100, { style: "percent" })}
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={draft.brightness}
-            disabled={isDisabled}
-            onChange={(event) =>
-              onChange({ brightness: Number(event.target.value) })
-            }
-          />
-        </label>
-        <label className={controls.field}>
-          {i18n.t("lighting.zone")}
-          <select
-            className={controls.input}
-            value={hasZone ? draft.zone : ""}
-            disabled={isDisabled || zones.length === 0}
-            onChange={(event) =>
-              onChange({ zone: Number(event.target.value) })
-            }
-          >
-            {!hasZone && <option value="" disabled>{i18n.t(zones.length ? "lighting.chooseZone" : "lighting.noZones")}</option>}
+      <label className={`${controls.field} ${styles.brightness}`}>
+        {i18n.t("lighting.hardwareBrightness")} · {i18n.number(draft.brightness / 100, { style: "percent" })}
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={draft.brightness}
+          disabled={isDisabled}
+          onChange={(event) =>
+            onChange({ brightness: Number(event.target.value) })
+          }
+        />
+      </label>
+
+      <div className={styles.section}>
+        <div className={styles.zoneField} role="group" aria-label={i18n.t("lighting.zone")}>
+          <span className={styles.zoneLabel}>{i18n.t("lighting.zone")}</span>
+          <div className={styles.zones}>
+            {zones.length === 0 ? (
+              <span className={controls.hint}>{i18n.t("lighting.noZones")}</span>
+            ) : null}
             {zones.map((zone) => (
-              <option key={zone} value={zone}>
-                {i18n.t("lighting.zoneName", { zone })}
-              </option>
+              <button
+                key={zone}
+                type="button"
+                className={styles.zoneButton}
+                aria-pressed={hasZone && draft.zone === zone}
+                title={i18n.t("lighting.zoneName", { zone })}
+                aria-label={i18n.t("lighting.zoneName", { zone })}
+                disabled={isDisabled}
+                onClick={() => onChange({ zone })}
+              >
+                {zone}
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </div>
         <button
           type="button"
           className={controls.button}
@@ -78,6 +83,9 @@ export const KeyboardEffectsView = ({
         >
           {i18n.t(isZonePending ? "common.applying" : "lighting.applyZone", { zone: draft.zone })}
         </button>
+      </div>
+
+      <div className={`${styles.fields} ${styles.section}`}>
         <label className={controls.field}>
           {i18n.t("lighting.effect")}
           <select

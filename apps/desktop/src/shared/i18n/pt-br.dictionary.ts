@@ -129,6 +129,11 @@ export const ptBR: Dictionary = {
   "storage.unmounted": "Não montado",
   "storage.usage": "{used} em uso · {free} livres",
   "storage.noVolumes": "Nenhum volume informado nesta unidade.",
+  "storage.physical": "Capacidade física {size}",
+  "storage.partial": "Parcial",
+  "storage.measuredArea": "Área medida: {size}",
+  "storage.usedLabel": "Em uso",
+  "storage.freeLabel": "Livre",
   "storage.rootVolume": "Volume do sistema",
   "storage.rootOnly":
     "Apenas o volume do sistema foi informado. A lista de unidades está indisponível.",

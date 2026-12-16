@@ -1,27 +1,28 @@
 .deviceImage {
   display: block;
-  width: min(100%, 240px);
-  max-height: 180px;
+  width: min(100%, 320px);
+  max-height: 200px;
   object-fit: contain;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .name {
   color: var(--color-text);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-title);
   font-weight: var(--font-weight-strong);
-  text-align: center;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .specList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-1);
   margin: 0;
 }
 
 .specList dt {
-  color: var(--color-muted);
+  color: var(--color-dim);
   font-size: var(--font-size-sm);
 }
 

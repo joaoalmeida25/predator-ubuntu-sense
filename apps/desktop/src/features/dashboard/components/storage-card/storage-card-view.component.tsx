@@ -1,12 +1,17 @@
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 
 import { PanelCardView } from "../../../../shared/components/panel-card/panel-card-view.component";
 import styles from "./storage-card.module.css";
 import type { StorageCardViewProps } from "./storage-card-view.types";
 
+const getDonutStyle = (percent: number | null): CSSProperties =>
+  ({
+    "--storage-progress": `${Math.max(0, Math.min(percent ?? 0, 100))}%`,
+  }) as CSSProperties;
+
 export const StorageCardView = ({
+  i18n,
   title,
-  emptyVolumesMessage,
   summary,
 }: StorageCardViewProps): ReactElement => {
   return (
@@ -14,59 +19,58 @@ export const StorageCardView = ({
       {summary.note ? <p className={styles.note}>{summary.note}</p> : null}
 
       {summary.drives.length > 0 ? (
-        // Focusable so the keyboard can scroll a long list.
-        <div
-          className={styles.drives}
-          role="region"
-          aria-label={title}
-          tabIndex={0}
-        >
+        <ul className={styles.drives}>
           {summary.drives.map((drive) => (
-            <section key={drive.id} className={styles.drive}>
-              <h3 className={styles.driveHeader}>
-                <span title={drive.name}>{drive.name}</span>
-                <strong>{drive.capacity}</strong>
-              </h3>
+            <li key={drive.id} className={styles.drive}>
+              <span
+                className={`${styles.donut} ${
+                  drive.percent === null ? styles.donutUnknown : ""
+                }`}
+                style={getDonutStyle(drive.percent)}
+                role="img"
+                aria-label={`${drive.name}: ${drive.percentLabel}`}
+              >
+                <span aria-hidden="true">{drive.percentLabel}</span>
+              </span>
 
-              {drive.volumes.length > 0 ? (
-                <ul className={styles.volumes}>
-                  {drive.volumes.map((volume) => (
-                    <li key={volume.id} className={styles.volume}>
-                      <div className={styles.row}>
-                        <span className={styles.name} title={volume.name}>
-                          {volume.name}
-                        </span>
-                        <strong>{volume.capacity}</strong>
-                      </div>
-                      {volume.percent !== null ? (
-                        <span className={styles.track} aria-hidden="true">
-                          <span
-                            className={styles.fill}
-                            style={{ width: `${volume.percent}%` }}
-                          />
-                        </span>
-                      ) : null}
-                      <div className={styles.details}>
-                        <span className={styles.name} title={volume.location}>
-                          {volume.location}
-                        </span>
-                        {volume.usage !== null || volume.percentLabel !== null ? (
-                          <span>
-                            {[volume.usage, volume.percentLabel]
-                              .filter((part) => part !== null)
-                              .join(" · ")}
-                          </span>
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className={styles.note}>{emptyVolumesMessage}</p>
-              )}
-            </section>
+              <div className={styles.body}>
+                <h3 className={styles.name} title={drive.name}>
+                  {drive.name}
+                </h3>
+                <p className={styles.capacity}>
+                  {drive.isRootFallback
+                    ? i18n.t("storage.rootVolume")
+                    : i18n.t("storage.physical", {
+                        size: drive.physicalCapacity,
+                      })}
+                  {drive.coverage === "partial" ? (
+                    <span className={styles.badge}>
+                      {i18n.t("storage.partial")}
+                    </span>
+                  ) : null}
+                </p>
+                <dl className={styles.macros}>
+                  <div>
+                    <dt>{i18n.t("storage.usedLabel")}</dt>
+                    <dd>{drive.used}</dd>
+                  </div>
+                  <div>
+                    <dt>{i18n.t("storage.freeLabel")}</dt>
+                    <dd>{drive.free}</dd>
+                  </div>
+                </dl>
+                {drive.measuredCapacity !== null &&
+                drive.coverage === "partial" ? (
+                  <p className={styles.coverage}>
+                    {i18n.t("storage.measuredArea", {
+                      size: drive.measuredCapacity,
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : null}
     </PanelCardView>
   );

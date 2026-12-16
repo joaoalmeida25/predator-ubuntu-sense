@@ -26,7 +26,6 @@ export interface PerformanceViewProps {
   fanModeOptions: OptionGroupOption[];
   isFanModeDisabled: boolean;
   fanControls: ReactNode;
-  fanCurve: ReactNode;
   onProfileChange: (profile: PerformanceProfile) => void;
   onFanModeChange: (mode: string) => void;
 }

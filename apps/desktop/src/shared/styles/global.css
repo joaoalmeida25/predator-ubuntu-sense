@@ -8,12 +8,13 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
-  --color-bg: #0b0d13;
-  --color-bg-soft: #0f121a;
-  --color-panel: #131722;
+  --color-bg: #0c0e18;
+  --color-bg-soft: #10131f;
+  --color-panel: #121522;
   --color-panel-soft: rgba(255, 255, 255, 0.04);
-  --color-panel-strong: #1a1f2d;
-  --color-border: rgba(255, 255, 255, 0.08);
+  --color-panel-strong: #1a1e2e;
+  --color-ring-hole: #0c0e18;
+  --color-border: rgba(255, 255, 255, 0.07);
   --color-border-strong: rgba(255, 255, 255, 0.18);
   --color-track: rgba(255, 255, 255, 0.09);
   --color-text: #eef0f7;
@@ -39,8 +40,13 @@
   --font-size-sm: 12px;
   --font-size-md: 13px;
   --font-size-lg: 15px;
-  --font-size-title: 22px;
+  --font-size-title: clamp(24px, 1.2vw + 14px, 30px);
   --font-size-value: 24px;
+  --font-size-metric: clamp(28px, 1.2vw + 16px, 40px);
+  --space-1: 16px;
+  --space-2: 24px;
+  --space-3: 32px;
+  --space-4: 40px;
   --font-weight-regular: 450;
   --font-weight-medium: 550;
   --font-weight-strong: 650;
@@ -52,8 +58,8 @@
   --spacing-sm: 10px;
   --spacing-md: 14px;
   --spacing-lg: 18px;
-  --spacing-page-x: 24px;
-  --spacing-page-y: 18px;
+  --spacing-page-x: clamp(20px, 2vw, 40px);
+  --spacing-page-y: 24px;
   --transition-fast: 140ms ease;
   --shadow-panel: none;
   --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -67,7 +73,19 @@
 }
 
 html {
-  background: var(--color-bg);
+  background:
+    radial-gradient(
+      ellipse 60% 40% at 85% 0%,
+      rgba(125, 77, 255, 0.07),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 30% at 50% 115%,
+      rgba(79, 207, 232, 0.05),
+      transparent 70%
+    ),
+    var(--color-bg);
+  background-attachment: fixed;
 }
 
 body {

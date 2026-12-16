@@ -22,7 +22,7 @@ export const PresetEditorView = ({
   onStartNew,
 }: PresetEditorViewProps): ReactElement => {
   return (
-    <PanelCardView title={i18n.t(isExisting ? "presets.edit" : "presets.new")}>
+    <PanelCardView isBoxed title={i18n.t(isExisting ? "presets.edit" : "presets.new")}>
       <form
         className={styles.form}
         onSubmit={(event) => {

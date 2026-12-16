@@ -1,6 +1,7 @@
 import { getDeviceLabel } from "../../../../shared/i18n/label.utils";
 import type { ReactElement } from "react";
 
+import laptopRenderUrl from "../../../../assets/device/predator-laptop.webp";
 import { PageLayoutView } from "../../../../shared/components/page-layout/page-layout-view.component";
 import { SnapshotGate } from "../../../../shared/components/snapshot-gate/snapshot-gate.component";
 import { useControlCenter } from "../../../../shared/context/control-center/control-center.context";
@@ -42,7 +43,8 @@ export const Lighting = ({ isActive }: LightingProps): ReactElement => {
                 />
               }
               rawState={lighting.rawState}
-              devices={lighting.devices.map((device) => {
+              deviceImageUrl={laptopRenderUrl}
+              devices={lighting.devices.filter((device) => device.id !== "button").map((device) => {
                 const receipt = device.available
                   ? device.id === "keyboard"
                     ? lightingHistory?.keyboard

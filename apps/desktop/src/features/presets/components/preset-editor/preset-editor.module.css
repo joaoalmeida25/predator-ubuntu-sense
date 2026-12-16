@@ -1,46 +1,48 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-1);
 }
 
 .fieldGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-1);
 }
 
 .lighting {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 9px;
+  gap: var(--spacing-md);
   margin: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-1) 0 0;
 }
 
 .lighting legend {
-  color: var(--color-muted);
-  font-size: 12px;
-  font-weight: 800;
+  padding: 0 0 var(--spacing-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
 }
 
 .lightingRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 46px 140px 40px;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(90px, 140px) 44px;
   align-items: center;
-  gap: 10px;
+  gap: var(--spacing-sm);
 }
 
 .note {
   display: block;
   color: var(--color-orange);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .brightness {
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   text-align: right;
 }

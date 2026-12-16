@@ -128,6 +128,11 @@ export const enUS = {
   "storage.unmounted": "Not mounted",
   "storage.usage": "{used} used · {free} free",
   "storage.noVolumes": "No volumes reported on this drive.",
+  "storage.physical": "Physical capacity {size}",
+  "storage.partial": "Partial",
+  "storage.measuredArea": "Measured area: {size}",
+  "storage.usedLabel": "Used",
+  "storage.freeLabel": "Free",
   "storage.rootVolume": "System volume",
   "storage.rootOnly":
     "Only the system volume is reported. The drive list is not available.",

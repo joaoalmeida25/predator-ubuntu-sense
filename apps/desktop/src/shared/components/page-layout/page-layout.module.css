@@ -3,24 +3,27 @@
   height: 100%;
   min-height: 0;
   flex-direction: column;
-  gap: var(--spacing-md);
-  overflow: auto;
-  /* Keeps focus outlines and the scrollbar off the cards. */
-  margin: -4px -10px -4px -4px;
-  padding: 4px 10px 4px 4px;
+  gap: var(--space-2);
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Keeps focus outlines and the scrollbar off the content. */
+  margin: -4px -12px -4px -4px;
+  padding: 4px 12px 24px 4px;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
 }
 
 .page > * {
   flex-shrink: 0;
+  min-width: 0;
 }
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 22px;
+  gap: var(--space-1) var(--space-2);
 }
 
 .title {
@@ -28,12 +31,12 @@
   color: var(--color-text);
   font-size: var(--font-size-title);
   font-weight: var(--font-weight-strong);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .description {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   color: var(--color-muted);
   font-size: var(--font-size-md);
 }

@@ -21,7 +21,6 @@ export const PerformanceView = ({
   fanModeOptions,
   isFanModeDisabled,
   fanControls,
-  fanCurve,
   onProfileChange,
   onFanModeChange,
 }: PerformanceViewProps): ReactElement => {
@@ -56,10 +55,18 @@ export const PerformanceView = ({
 
       <div className={styles.supportGrid}>
         <PanelCardView title={i18n.t("dashboard.cpu")}>
-          <ProcessorMetricsView metrics={cpuMetrics} emptyMessage={i18n.t("common.notReported")} />
+          <ProcessorMetricsView
+            metrics={cpuMetrics}
+            emptyMessage={i18n.t("common.notReported")}
+            tone="purple"
+          />
         </PanelCardView>
         <PanelCardView title={i18n.t("dashboard.gpu")}>
-          <ProcessorMetricsView metrics={gpuMetrics} emptyMessage={i18n.t("common.notReported")} />
+          <ProcessorMetricsView
+            metrics={gpuMetrics}
+            emptyMessage={i18n.t("common.notReported")}
+            tone="cyan"
+          />
         </PanelCardView>
 
         <PanelCardView title={i18n.t("performance.cooling")}>
@@ -80,8 +87,6 @@ export const PerformanceView = ({
           {fanControls}
         </PanelCardView>
       </div>
-
-      {fanCurve}
     </>
   );
 };
