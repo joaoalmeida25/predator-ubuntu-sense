@@ -1,146 +1,96 @@
-# Predator Ubuntu Sense
+<div align="center">
+  <img src="apps/desktop/src-tauri/icons/256x256.png" width="96" alt="Predator Ubuntu Sense project mark">
 
-Unofficial Linux control center for Acer Predator laptops.
+  <h1>Predator Ubuntu Sense</h1>
+  <p><strong>Your Predator. Your Linux desktop.</strong></p>
+  <p>An unofficial desktop control center for supported Acer Predator laptops on Ubuntu.</p>
+  <p>Ubuntu · Rust · Tauri 2 · React · MIT</p>
+  <p>English | <a href="README.pt-BR.md">Português (Brasil)</a></p>
+</div>
 
-This project is **not affiliated with Acer**. It targets Linux users who need a native alternative to parts of PredatorSense. Use it at your own risk, especially for hardware-control features.
+---
 
-## Current status
+**Version 1.0.0:** the Debian package has passed isolated installation tests and manual acceptance on the reference machine. See [GitHub Releases](https://github.com/joaoalmeida25/predator-ubuntu-sense/releases) for available published artifacts.
 
-The project is in active early development and is currently centered on the Acer Predator PHN16-73 running Ubuntu Linux.
+[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) · [First use](#first-use) · [Safety](#safety) · [Development](#development)
 
-The following environment comes from historical development notes. Hardware compatibility, privilege enforcement and the Debian package remain unverified for this correction build. Version `0.1.0` remains under review.
+## Why Predator Ubuntu Sense?
 
-```text
-Model: Acer Predator PHN16-73
-OS: Ubuntu 24.04
-Kernel: 6.14.x
-Secure Boot: disabled
-RGB controller: ENEK5130 / 0CF2:5130
-```
+Manage the supported hardware controls of your Predator laptop from a single native desktop application, without running the whole graphical interface as root. See live hardware information, adjust supported settings, and save configurations for later use.
 
-Backend features include
+Predator Ubuntu Sense is a **control center, not a replacement kernel driver**. It uses Linux interfaces and a compatible external driver, including [Linuwu Sense](https://github.com/0x7375646F/Linuwu-Sense), where required.
 
-- Rust workspace with shared core logic, CLI, and privileged helper.
-- `predatorctl` commands for diagnostics, driver runtime status, profiles, RGB, battery limiter, and device settings.
-- Tauri + React desktop app under `apps/desktop`.
-- A read-only `predatorctl snapshot` JSON response with independent telemetry, driver checks and capability reasons.
-- Typed Tauri commands for snapshots, explicit actions, per-user presets and preferences.
-- Fan RPM monitoring where available.
-- Controlled privileged operations are kept outside the React frontend.
-- Candidate fan auto, maximum and bounded manual control, keyboard zones and effects, and extra driver settings. All are disabled in normal builds until physical validation. None is certified on hardware.
-- Fan curve configuration and a gated single-sample preview. Live fan control by curve remains blocked.
-- Gated, explicit calibration, lighting probes, cover static color and mode-key observation. The internal panel GPU and recovery plan are read-only.
-- Optional login launch and review reminders in validation builds. Events never authenticate or change hardware.
+## Features
 
-Hardware support is model-specific. Candidate features remain disabled until supervised hardware validation.
+| Page | What you can do in the reviewed hardware-enabled build |
+| --- | --- |
+| **Overview** | See CPU, GPU, temperatures, RAM, storage, battery, fan RPM and runtime status. CPU package power is available through an authorized session when supported. |
+| **Performance** | Choose from the available firmware profiles and use Auto, Max or bounded manual CPU/GPU fan control (50–100%). |
+| **Lighting** | Adjust keyboard static color, four zones, supported effects, HSV/HEX and brightness. Cover-logo control depends on target verification. |
+| **Power** | Monitor battery and AC status, manage supported battery limits and device settings. Calibration is a supervised, high-impact operation. |
+| **Presets** | Create, edit, delete and explicitly apply reviewed presets with per-step results. |
+| **Settings** | Change language and refresh interval, authorize controls, inspect capabilities, and access diagnostics and recovery guidance. |
 
-## Architecture overview
+The interface supports English, Brazilian Portuguese and Spanish. Capabilities are detected at runtime, constrained by the build's feature gates. Unsupported or unknown values remain unavailable; no simulated measurement is presented as real hardware data.
 
-This is a modular monorepo with Rust crates for system integration and a Tauri desktop app for the GUI.
+## Compatibility
 
-```text
-crates/
-├── predator-core       # Shared domain and Linux integration logic
-├── predatorctl         # User-facing CLI
-└── predator-helper     # Privileged helper for controlled protected writes
+| Reference environment | Locally tested configuration |
+| --- | --- |
+| Laptop | Acer Predator Helios Neo 16 AI — PHN16-73 (PHN16-73-76TF) |
+| OS | Ubuntu 26.04.1 LTS, GNOME Wayland |
+| Kernel | 7.0.0-48-generic |
+| BIOS | V1.26 |
+| CPU / GPU | Intel Core Ultra 7 255HX / NVIDIA GeForce RTX 5070 |
+| External driver | Linuwu Sense, revision `4483b6c38b9bb963ac9ada9ca476578e0c63cc08` |
+| RGB controller | ENEK5130 / 0CF2:5130 |
 
-apps/
-└── desktop             # Tauri + React desktop application
-```
+Secure Boot was disabled on the reference machine; that is an observation, not a recommendation to disable it. A compatible signed module or administrator-approved module configuration is required where applicable.
 
-System requests follow this path.
+This is a **single-machine reference**, not a compatibility promise for other Predator or Nitro models, kernels, distributions or desktop sessions. Some controls remain conditional even on the reference model.
 
-```text
-React UI -> Tauri commands -> predatorctl -> predator-core -> Linux interfaces
-                                      |
-                                      └-> predator-helper for privileged writes
-```
+**Not included as supported functionality:** live automatic fan curves, GPU MUX switching, lighting-button writes, background login/resume reapplication. The optional PredatorSense physical-key shortcut requires a verified GNOME Wayland mapping. See [installation and compatibility details](INSTALL.md).
 
-The frontend must remain unprivileged. It should never read sysfs directly, call `pkexec`, or execute privileged commands itself.
+## Installation
 
-## Main modules
+The distribution format is a Debian package containing the desktop, matching CLI and privileged helper, and the administrator-authenticated Polkit policy. It does **not** install or replace Linuwu Sense.
 
-### `crates/predator-core`
+Download the approved amd64 Debian package and its SHA-256 checksum from [GitHub Releases](https://github.com/joaoalmeida25/predator-ubuntu-sense/releases) when available. Follow [INSTALL.md](INSTALL.md) for prerequisites, checksum verification, installation and offline maintenance. Do not mix a local installation with the Debian package. The external driver must already be compatible and installed.
 
-Shared Rust library with domain types, adapters, and hardware-facing integration logic.
+## First use
 
-Responsibilities include reading supported Linux interfaces, validating values, and exposing reusable capability-oriented APIs.
+1. Open **Predator Ubuntu Sense** from the application menu.
+2. On an eligible foreground launch, Ubuntu requests administrator authentication once. Authorize only when you intend to use the supported controls.
+3. If you cancel, the dashboard remains readable. Use **Authorize controls** in the notice or Settings when you are ready.
+4. Change only the settings supported by your machine. Read all warnings and confirmations, especially for profile changes, fans and battery calibration.
+5. The session expires after at most 15 minutes and is designed to end when the desktop closes, the session is locked or lost, or the system suspends. Reauthorization is explicit; background polling never prompts.
 
-### `crates/predatorctl`
+Sensitive operations may require separate authorization. Authorization alone does not apply a preset or change hardware.
 
-CLI entry point for normal user interaction and for the desktop app integration layer.
+## Safety
 
-Examples:
+> [!IMPORTANT]
+> Never run the graphical application as root, use passwordless privilege rules, or bypass an unavailable capability. If a write result is uncertain or hardware controls are held, stop and follow the recovery guidance. Do not retry, replay a preset, delete protected state, or assume restarting resolves the operation.
 
-```bash
-predatorctl snapshot
-predatorctl status
-predatorctl drivers status
-predatorctl profile get
-predatorctl rgb get
-```
+The desktop remains unprivileged. Hardware writes are routed through validated Rust commands and an administrator-authenticated helper. The broker uses a short-lived session, explicit operation types and guarded dispatch. See [SECURITY.md](SECURITY.md) for the security boundary, limitations and reporting procedure.
 
-### `crates/predator-helper`
+## Development
 
-Privileged helper used for controlled writes to protected system paths. The GUI should not run as root; write operations must remain centralized behind this helper path.
-
-### `apps/desktop`
-
-Tauri + React application. Tauri dispatches hardware actions through fixed CLI arguments and stores presets and preferences in the user’s application data directory.
-
-## Local setup
-
-Use Rust 1.89 or later for file locking, Node, pnpm and the Tauri Linux build dependencies. Install desktop dependencies from the repository root.
+The monorepo contains a Tauri + React + TypeScript desktop and a Rust workspace. Normal source builds disable candidate hardware-write gates by default.
 
 ```bash
+git clone https://github.com/joaoalmeida25/predator-ubuntu-sense.git
+cd predator-ubuntu-sense
 cd apps/desktop
-pnpm install
-```
-
-For hardware-backed functionality, the target machine must also have the expected Linux interfaces and runtime dependencies configured for the target model.
-
-## Main commands
-
-Validate the Rust workspace from the repository root.
-
-```bash
-cargo fmt
-cargo check --locked
-```
-
-Read system information from source.
-
-```bash
-cargo run -p predatorctl -- snapshot
-cargo run -p predatorctl -- status
-cargo run -p predatorctl -- drivers status
-cargo run -p predatorctl -- profile get
-```
-
-Build the desktop frontend from the repository root.
-
-```bash
-cd apps/desktop
+pnpm install --frozen-lockfile
+pnpm test
 pnpm build
 ```
 
-Run the desktop app in development mode from the repository root. Desktop hardware queries require an installed, matching CLI.
+Use the build prerequisites and additional checks in [CONTRIBUTING.md](CONTRIBUTING.md). The [desktop development guide](apps/desktop/README.md) explains polling, authorization and preset behavior. See [CHANGELOG.md](CHANGELOG.md) for the v1.0.0 changes.
 
-```bash
-cd apps/desktop
-pnpm tauri dev
-```
+## License and acknowledgements
 
-## Ubuntu packaging
+The project source declares the [MIT license](LICENSE). Visual assets were created with AI during project development, according to the author. Third-party components retain their respective licenses. Linuwu Sense is maintained separately under its own GPL-3.0 license; this repository does not distribute its kernel module. Acer and Predator are trademarks of their respective owners.
 
-Run `./scripts/build-deb.sh` from the repository root to build the companion binaries and Tauri Debian package together. The build uses the workspace lockfile and checks the resulting archive. The package carries a separate administrator-authenticated Polkit policy. It leaves driver installation and service management to the administrator.
-
-The package and its companion binaries must come from the same verified build and use matching feature gates. Do not mix a legacy installation with the new package. Review legacy permissions, protected runtime state and outstanding operations before installation or migration.
-
-## Safety note
-
-If a command reports `MUTATION_UNCERTAIN:` or an unknown hold status, stop all hardware requests and do not retry. Preserve the error, time and requested operation, and request administrator review. Refreshing, restarting the app or rebooting cannot establish that an outstanding operation has finished.
-
-An administrator must verify protected state, pending operations, locks, authentication and outstanding processes, then independently establish the actual hardware state. Keep the hold if the result or quiescence is uncertain. There is no application reset command; any recovery must preserve evidence and follow a documented administrative reconciliation. Never replay a preset automatically.
-
-Hardware-control behavior depends on model-specific Linux interfaces. Do not assume compatibility with other Acer Predator or Nitro models without validating the available sysfs paths, kernel support, and external driver/runtime dependencies.
+This is an independent community project, **not affiliated with or endorsed by Acer**. Hardware control is model-specific and is used at your own risk.

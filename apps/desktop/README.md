@@ -1,58 +1,47 @@
 # Predator Ubuntu Sense desktop
 
-Tauri + React control center. The frontend only calls Tauri commands; hardware
-rules and privileged writes live in the Rust layers.
+[Project home](../../README.md) · [Contributing](../../CONTRIBUTING.md) · [Security](../../SECURITY.md)
+
+Tauri + React + TypeScript control center. The frontend calls typed Tauri commands; hardware rules and privileged writes live in the Rust layers.
 
 ## Pages
 
-| Page        | Contents                                                        |
-| ----------- | --------------------------------------------------------------- |
-| Overview    | System information, telemetry, fans and runtime state           |
-| Performance | Reported profiles, load, temperatures, fan mode when supported  |
-| Lighting    | Static color and brightness for each reported device            |
-| Power       | Battery, AC, battery limiter, boot sound, backlight timeout     |
-| Presets     | Create, edit, delete and apply, with per-step results           |
-| Settings    | Refresh interval, capabilities, runtime and diagnostics report  |
+| Page | Contents |
+| --- | --- |
+| Overview | Device information, CPU/GPU metrics, memory, storage, battery, fans and integration status |
+| Performance | Firmware profiles, temperatures, utilization and supported fan controls |
+| Lighting | Supported keyboard colors, zones, effects, brightness and verified cover-logo control |
+| Power | Battery, AC, supported limits, device settings and guarded calibration |
+| Presets | Create, edit, delete and explicitly apply, with per-step results |
+| Settings | Language, refresh interval, authorization, runtime capabilities and diagnostics |
 
-## Behavior
+## Polling and control flow
 
-- `get_control_snapshot` is polled every 3 to 60 seconds (default 5). Reads never
-  overlap, and a read that started before a write is discarded.
-- Nothing is written without an explicit user action.
-- Only one action runs at a time. The snapshot is read again afterwards.
-- Controls are disabled when a capability is unavailable or the last read
-  failed. Unknown values are shown as "Not available".
+- Control snapshots are polled at 3–60-second intervals (default 5 seconds). Reads are coalesced; a read superseded by a write is discarded. Unknown or stale data cannot authorize a hardware change.
+- A separate broker power read samples the authorized desktop session approximately every second. Invalid or stale samples are cleared; no read requests authorization.
+- The startup authorization attempt is one-shot for an eligible foreground launch with a healthy snapshot and clear hold. The native latch also prevents duplicate prompts. Cancelling, revoking or expiring a session does not prompt automatically again.
+- Routine hardware mutations require an active authorized session. Explicit calibration stop retains its protected authorization route before dispatch; local preference and preset maintenance do not require a hardware session. Critical operations retain their own safeguards.
+- A single action runs at a time. Refresh and independent readback follow applicable actions. The frontend is not the security boundary; native validation and the privileged helper enforce it.
+- No hardware changes occur merely because a session was authorized. Missing capabilities remain unavailable.
 
-### Presets
+## Presets and recovery
 
-- Names are 1 to 80 printable characters (Unicode code points, after trimming).
-- Apply sends the listed record as `expectedPreset`. It is disabled while the
-  list is loading or failed to load, and when none of the preset's settings are
-  supported.
-- After `PRESET_STALE:` the list is reloaded, and the preset has to be reviewed
-  and confirmed before it can be applied again.
-- The last apply report stays available across pages until dismissed.
+Names use 1–80 printable characters (Unicode code points after trimming). Apply sends the listed record as `expectedPreset`; stale or unsupported selections cannot be silently replayed. Following `PRESET_STALE:`, the user must review and confirm the reloaded preset before applying again.
 
-### Unknown outcomes
+The last apply report stays available across pages until dismissed. `STORAGE_UNCERTAIN:` triggers a fresh read of stored data; uncertain creation must not create a duplicate, and further storage writes remain blocked until reconciliation.
 
-- `MUTATION_UNCERTAIN:` locks every hardware control and shows a banner on all
-  pages. Refreshing, dismissing messages or changing pages does not release it,
-  and nothing is retried. Reads, diagnostics, presets and preferences keep
-  working.
-- The lock is held in memory. The backend owns any hold that outlives the app,
-  so after a restart the UI learns of it from the first rejected write.
-- `STORAGE_UNCERTAIN:` makes the UI read the stored data again. Saving and
-  deleting presets stay blocked until that read succeeds, and a creation found
-  in the list is not created a second time.
+`MUTATION_UNCERTAIN:` or an unresolved/unknown hardware hold blocks hardware requests. A successful refresh does not clear a hold. Protected state is checked before dispatch and surfaced by snapshots; no automatic retry or application reset is allowed. Read-only diagnostics and eligible local actions remain available. Follow [SECURITY.md](../../SECURITY.md).
 
 ## Development
 
+From this directory, with the [project prerequisites](../../CONTRIBUTING.md#development-prerequisites) installed:
+
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm test
 pnpm build
-pnpm tauri dev
 ```
 
-`pnpm test` uses `node:test` with synthetic fixtures (Node 22.6 or newer). It
-covers the framework-free modules, not React hooks or views.
+`pnpm tauri dev` starts the development UI. Hardware queries require trusted matching installed companions. Do not run the development UI as root or circumvent native security checks.
+
+Frontend tests use `node:test` with synthetic fixtures and TypeScript type stripping. They cover framework-free modules, not end-to-end graphical or physical hardware behavior. Keep English, Portuguese and Spanish dictionaries aligned.
