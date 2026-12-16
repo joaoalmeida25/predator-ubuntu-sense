@@ -1,6 +1,6 @@
 [package]
 name = "predator-ubuntu-sense-desktop"
-version = "0.1.0"
+version = "1.0.0"
 description = "Desktop interface for Predator Ubuntu Sense"
 authors = ["João Almeida"]
 edition = "2021"

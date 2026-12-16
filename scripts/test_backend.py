@@ -288,12 +288,18 @@ class MigrationTests(unittest.TestCase):
 
 class PackageTests(unittest.TestCase):
     def test_control(self):
-        deps = "pkexec, polkitd, libdbus-1-3, libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0"
-        deb.verify_control("0.1.0", deps)
+        deps = "pkexec, polkitd, util-linux, libdbus-1-3, libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0"
+        deb.verify_control(deb.PACKAGE, "1.0.0", deb.ARCHITECTURE, deps)
         with self.assertRaises(ValueError):
-            deb.verify_control("0.1.0", deps.replace("polkitd", "other"))
+            deb.verify_control(deb.PACKAGE, "0.1.0", deb.ARCHITECTURE, deps)
+        with self.assertRaises(ValueError):
+            deb.verify_control(deb.PACKAGE, "1.0.0", deb.ARCHITECTURE, deps.replace("polkitd", "other"))
+        with self.assertRaises(ValueError):
+            deb.verify_control("unreviewed", "1.0.0", deb.ARCHITECTURE, deps)
+        with self.assertRaises(ValueError):
+            deb.verify_control(deb.PACKAGE, "1.0.0", "all", deps)
 
-    def data(self, bad_mode=None, uid=0, wrong_path=False):
+    def data(self, bad_mode=None, uid=0, wrong_path=False, mismatched=False):
         policy = (Path(__file__).resolve().parents[1] / "apps/desktop/src-tauri" / Path(deb.POLICY).name).read_bytes()
         if wrong_path:
             policy = policy.replace(b"predator-helper", b"wrong")
@@ -309,11 +315,28 @@ class PackageTests(unittest.TestCase):
                 archive.addfile(item, io.BytesIO(data))
         stream.seek(0)
         with tarfile.open(fileobj=stream, mode="r|") as archive:
-            deb.verify_data(archive)
+            from hashlib import sha256
+            expected = {deb.CLI: sha256(b"wrong" if mismatched else b"fixture").hexdigest()}
+            deb.verify_data(archive, expected)
+
+    def test_desktop_bundle_marker(self):
+        from hashlib import sha256
+        unknown = b"__TAURI_BUNDLE_TYPE_VAR_UNK"
+        deb_marker = b"__TAURI_BUNDLE_TYPE_VAR_DEB"
+        before = b"elf-before" + unknown + b"elf-after"
+        after = b"elf-before" + deb_marker + b"elf-after"
+        digest = sha256(after).hexdigest()
+        self.assertEqual(deb.expected_binary_digest(deb.DESKTOP, before), digest)
+        self.assertEqual(deb.expected_binary_digest(deb.DESKTOP, after), digest)
+        self.assertNotEqual(deb.expected_binary_digest(deb.DESKTOP, before + b"x"), digest)
+        self.assertEqual(deb.expected_binary_digest(deb.CLI, before), sha256(before).hexdigest())
+        for invalid in (b"missing", before + unknown, before + deb_marker):
+            with self.assertRaises(ValueError):
+                deb.expected_binary_digest(deb.DESKTOP, invalid)
 
     def test_archive(self):
         self.data()
-        for invalid in [dict(bad_mode=0o775), dict(uid=1000), dict(wrong_path=True)]:
+        for invalid in [dict(bad_mode=0o775), dict(uid=1000), dict(wrong_path=True), dict(mismatched=True)]:
             with self.assertRaises(ValueError):
                 self.data(**invalid)
 

@@ -1,8 +1,9 @@
 """Inspect the produced Debian control fields and data tar without extracting or executing it."""
 from pathlib import Path, PurePosixPath
+import argparse
+import hashlib
 import re
 import subprocess
-import sys
 import tarfile
 from xml.etree import ElementTree
 
@@ -11,6 +12,10 @@ HELPER = "usr/lib/predator-ubuntu-sense/predator-helper"
 DESKTOP = "usr/bin/predator-ubuntu-sense-desktop"
 POLICY = "usr/share/polkit-1/actions/com.predatorubuntu.sense.packaged.policy"
 MODES = {CLI: 0o755, HELPER: 0o755, DESKTOP: 0o755, POLICY: 0o644}
+PACKAGE = "predator-ubuntu-sense"
+ARCHITECTURE = "amd64"
+LIFECYCLE = Path(__file__).resolve().parents[1] / "packaging/debian/lifecycle.sh"
+MAINTAINER_SCRIPTS = {"preinst", "postinst", "prerm", "postrm"}
 
 
 def require(condition, detail):
@@ -18,13 +23,40 @@ def require(condition, detail):
         raise ValueError(detail)
 
 
-def verify_control(version, dependencies):
-    require(version == "0.1.0", f"Unexpected version {version}")
+def verify_control(package, version, architecture, dependencies):
+    require(package == PACKAGE, f"Unexpected package {package}")
+    require(version == "1.0.0", f"Unexpected version {version}")
+    require(architecture == ARCHITECTURE, f"Unexpected architecture {architecture}")
     groups = [re.sub(r"\s*\([^)]*\)", "", group).strip() for group in dependencies.split(",")]
-    for dependency in ("pkexec", "polkitd", "libdbus-1-3", "libwebkit2gtk-4.1-0"):
+    for dependency in ("pkexec", "polkitd", "util-linux", "libdbus-1-3", "libwebkit2gtk-4.1-0"):
         require(dependency in groups, f"Missing dependency {dependency}")
     require(any(group in ("libgtk-3-0", "libgtk-3-0t64", "libgtk-3-0t64 | libgtk-3-0")
                 for group in groups), "Missing GTK dependency")
+
+
+def verify_control_archive(archive):
+    reviewed = LIFECYCLE.read_bytes()
+    seen = set()
+    for item in archive:
+        name = str(PurePosixPath(item.name))
+        require(item.name in (name, "./" + name, "./") and name not in seen,
+                f"Ambiguous control archive entry {item.name}")
+        seen.add(name)
+        require(item.uid == item.gid == 0 and not item.mode & 0o7022,
+                f"Unsafe control archive owner or mode {name}")
+        if name == ".":
+            require(item.isdir(), "Invalid control archive root")
+            continue
+        require(item.isreg(), f"Unexpected control archive entry type {name}")
+        if name in MAINTAINER_SCRIPTS:
+            require(item.mode == 0o755 and item.size == len(reviewed) and
+                    archive.extractfile(item).read() == reviewed,
+                    f"Invalid lifecycle script {name}")
+        else:
+            require(name in {"control", "md5sums"} and not item.mode & 0o111,
+                    f"Unexpected control archive entry {name}")
+    missing = (MAINTAINER_SCRIPTS | {"control"}) - seen
+    require(not missing, f"Missing control archive entries {missing}")
 
 
 def verify_policy(data):
@@ -48,7 +80,8 @@ def verify_policy(data):
             require(action.findtext("defaults/allow_" + level) == expected, "Unsafe authorization defaults")
 
 
-def verify_data(archive):
+def verify_data(archive, expected_binaries=None):
+    expected_binaries = expected_binaries or {}
     seen = set()
     launcher = False
     for item in archive:
@@ -59,10 +92,16 @@ def verify_data(archive):
         seen.add(name)
         require(item.uid == item.gid == 0 and not item.mode & 0o6022, f"Unsafe owner or mode {name}")
         require(item.isreg() or item.isdir(), f"Unexpected link or special file {name}")
+        require(not any(path.is_relative_to(prefix) for prefix in ("usr/local", "etc/polkit-1", "var")),
+                f"Unexpected installer-owned protected or local path {name}")
         if item.isdir():
             require(item.mode & 0o555 == 0o555, f"Inaccessible directory {name}")
         if name in MODES:
             require(item.isreg() and item.size and item.mode == MODES[name], f"Invalid companion {name}")
+        if name in expected_binaries:
+            with archive.extractfile(item) as binary:
+                digest = hashlib.file_digest(binary, "sha256").hexdigest()
+            require(digest == expected_binaries[name], f"Build artifact differs: {name}")
         if name.startswith("usr/share/polkit-1/actions/"):
             require(name == POLICY, f"Unexpected policy {name}")
             verify_policy(archive.extractfile(item).read())
@@ -75,14 +114,37 @@ def verify_data(archive):
     require(launcher, "Missing or mismatched desktop launcher")
 
 
-def verify(path):
+def expected_binary_digest(name, data):
+    # Tauri 2.11.2 patches the unique tauri-utils bundle type marker
+    # from UNK to DEB in its bundled desktop copy. Permit exactly this
+    # deterministic transformation, then compare every byte by SHA-256.
+    if name == DESKTOP:
+        unknown = b"__TAURI_BUNDLE_TYPE_VAR_UNK"
+        deb = b"__TAURI_BUNDLE_TYPE_VAR_DEB"
+        require(data.count(unknown) + data.count(deb) == 1,
+                "Ambiguous or missing Tauri bundle type marker")
+        data = data.replace(unknown, deb, 1)
+    return hashlib.sha256(data).hexdigest()
+
+
+def verify(path, build_dir=None):
+    expected = {} if build_dir is None else {
+        name: expected_binary_digest(name, (build_dir / PurePosixPath(name).name).read_bytes())
+        for name in (CLI, HELPER, DESKTOP)
+    }
     def field(name):
         return subprocess.check_output(["dpkg-deb", "--field", path, name], text=True).strip()
 
-    verify_control(field("Version"), field("Depends"))
+    verify_control(field("Package"), field("Version"), field("Architecture"), field("Depends"))
+    with subprocess.Popen(["dpkg-deb", "--ctrl-tarfile", path], stdout=subprocess.PIPE) as process:
+        with tarfile.open(fileobj=process.stdout, mode="r|") as archive:
+            verify_control_archive(archive)
+        while process.stdout.read(65536):
+            pass
+        require(process.wait() == 0, "Cannot inspect Debian control archive")
     with subprocess.Popen(["dpkg-deb", "--fsys-tarfile", path], stdout=subprocess.PIPE) as process:
         with tarfile.open(fileobj=process.stdout, mode="r|") as archive:
-            verify_data(archive)
+            verify_data(archive, expected)
         while process.stdout.read(65536):
             pass
         require(process.wait() == 0, "Cannot inspect Debian payload")
@@ -90,4 +152,8 @@ def verify(path):
 
 
 if __name__ == "__main__":
-    verify(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive")
+    parser.add_argument("--build-dir", type=Path, help="Compare all three packaged binaries with this release build")
+    args = parser.parse_args()
+    verify(args.archive, args.build_dir)

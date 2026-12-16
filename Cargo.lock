@@ -2649,7 +2649,7 @@ checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
 
 [[package]]
 name = "predator-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "dbus",
@@ -2661,7 +2661,7 @@ dependencies = [
 
 [[package]]
 name = "predator-helper"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2670,7 +2670,7 @@ dependencies = [
 
 [[package]]
 name = "predator-ubuntu-sense-desktop"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "libc",
  "predator-core",
@@ -2684,7 +2684,7 @@ dependencies = [
 
 [[package]]
 name = "predatorctl"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "clap",
