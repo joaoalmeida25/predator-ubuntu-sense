@@ -3,11 +3,12 @@
 .buttonDanger {
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
-  padding: 7px 13px;
+  min-height: var(--control-height);
+  padding: 8px 18px;
   color: var(--color-text);
   background: var(--color-panel-soft);
   cursor: pointer;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-strong);
   transition:
     background var(--transition-fast),
@@ -17,7 +18,7 @@
 .buttonPrimary {
   border-color: transparent;
   color: #ffffff;
-  background: var(--color-accent-strong);
+  background: linear-gradient(135deg, #7a5df0, #5b43c6);
 }
 
 .buttonDanger {
@@ -31,7 +32,7 @@
 }
 
 .buttonPrimary:hover:not(:disabled) {
-  background: #6b51dd;
+  background: linear-gradient(135deg, #8a6fff, #6b51dd);
 }
 
 .button:disabled,
@@ -65,9 +66,10 @@
   width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  padding: 8px 10px;
+  min-height: var(--control-height);
+  padding: 8px 12px;
   color: var(--color-text);
-  background: var(--color-bg-soft);
+  background-color: var(--color-bg-soft);
   font-size: var(--font-size-md);
 }
 
@@ -81,7 +83,7 @@
 
 .colorInput {
   width: 100%;
-  height: 36px;
+  height: var(--control-height);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   padding: 3px;

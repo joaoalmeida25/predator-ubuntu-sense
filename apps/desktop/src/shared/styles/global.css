@@ -8,15 +8,21 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
-  --color-bg: #0c0e18;
-  --color-bg-soft: #10131f;
-  --color-panel: #121522;
-  --color-panel-soft: rgba(255, 255, 255, 0.04);
-  --color-panel-strong: #1a1e2e;
-  --color-ring-hole: #0c0e18;
-  --color-border: rgba(255, 255, 255, 0.07);
-  --color-border-strong: rgba(255, 255, 255, 0.18);
-  --color-track: rgba(255, 255, 255, 0.09);
+  --color-bg: #0b1021;
+  --color-bg-soft: #10172c;
+  --color-panel: #121a30;
+  --color-panel-soft: rgba(140, 160, 230, 0.07);
+  --color-panel-strong: #1a2238;
+  --color-ring-hole: #0b1021;
+  --color-border: rgba(120, 145, 210, 0.24);
+  --color-border-strong: rgba(150, 170, 235, 0.4);
+  --color-track: rgba(140, 160, 230, 0.2);
+  --gradient-panel: linear-gradient(160deg, #151d33 0%, #101528 100%);
+  --gradient-active: linear-gradient(
+    90deg,
+    rgba(143, 117, 255, 0.34),
+    rgba(143, 117, 255, 0.12)
+  );
   --color-text: #eef0f7;
   --color-muted: #a9b0c4;
   --color-dim: #8790a8;
@@ -36,13 +42,14 @@
   --color-danger-surface: rgba(255, 107, 133, 0.1);
   --color-warning-surface: rgba(242, 166, 90, 0.08);
 
-  --font-size-xs: 11px;
-  --font-size-sm: 12px;
-  --font-size-md: 13px;
-  --font-size-lg: 15px;
-  --font-size-title: clamp(24px, 1.2vw + 14px, 30px);
-  --font-size-value: 24px;
-  --font-size-metric: clamp(28px, 1.2vw + 16px, 40px);
+  --font-size-xs: 13px;
+  --font-size-sm: 13px;
+  --font-size-md: 15px;
+  --font-size-lg: 16px;
+  --font-size-section: clamp(19px, 0.4vw + 14px, 22px);
+  --font-size-title: clamp(30px, 0.9vw + 20px, 36px);
+  --font-size-value: 28px;
+  --font-size-metric: clamp(30px, 1vw + 18px, 40px);
   --space-1: 16px;
   --space-2: 24px;
   --space-3: 32px;
@@ -51,8 +58,9 @@
   --font-weight-medium: 550;
   --font-weight-strong: 650;
 
-  --radius-card: 14px;
-  --radius-control: 9px;
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --control-height: 40px;
   --radius-pill: 999px;
   --spacing-xs: 6px;
   --spacing-sm: 10px;
@@ -61,7 +69,8 @@
   --spacing-page-x: clamp(20px, 2vw, 40px);
   --spacing-page-y: 24px;
   --transition-fast: 140ms ease;
-  --shadow-panel: none;
+  --shadow-panel: 0 8px 24px rgba(3, 6, 18, 0.35),
+    inset 0 1px 0 rgba(200, 215, 255, 0.05);
   --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
   --z-header: 20;
   --z-sidebar: 30;
@@ -75,13 +84,18 @@
 html {
   background:
     radial-gradient(
-      ellipse 60% 40% at 85% 0%,
-      rgba(125, 77, 255, 0.07),
+      ellipse 55% 45% at 100% 0%,
+      rgba(125, 77, 255, 0.16),
       transparent 70%
     ),
     radial-gradient(
-      ellipse 50% 30% at 50% 115%,
-      rgba(79, 207, 232, 0.05),
+      ellipse 45% 40% at 0% 100%,
+      rgba(79, 207, 232, 0.1),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 40% 30% at 100% 100%,
+      rgba(125, 77, 255, 0.08),
       transparent 70%
     ),
     var(--color-bg);
@@ -107,6 +121,16 @@ textarea {
 input[type="range"],
 input[type="checkbox"] {
   accent-color: var(--color-accent);
+}
+
+select {
+  color: var(--color-text);
+  background-color: var(--color-bg-soft);
+}
+
+select option {
+  color: var(--color-text);
+  background-color: var(--color-bg-soft);
 }
 
 input[type="range"] {

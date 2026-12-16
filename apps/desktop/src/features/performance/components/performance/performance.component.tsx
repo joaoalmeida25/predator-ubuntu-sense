@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { PageLayoutView } from "../../../../shared/components/page-layout/page-layout-view.component";
 import { SnapshotGate } from "../../../../shared/components/snapshot-gate/snapshot-gate.component";
 import { useControlCenter } from "../../../../shared/context/control-center/control-center.context";
+import { getFanDisplayLabel } from "../../../../shared/utils/fan-label.utils";
 import { formatRpm } from "../../../../shared/utils/format.utils";
 import { getCpuMetrics, getGpuMetrics } from "../../../../shared/utils/processor-metrics.utils";
 import { getFanModeLabel } from "../../../../shared/i18n/label.utils";
@@ -21,7 +22,7 @@ export const Performance = (): ReactElement => {
       description={i18n.t("performance.description")}
     >
       <SnapshotGate>
-        {({ telemetry, performance, capabilities }) => (
+        {({ telemetry, performance, capabilities, system }) => (
           <PerformanceView
             i18n={i18n}
             profileCards={performance.profiles.map((profile) => ({
@@ -37,7 +38,7 @@ export const Performance = (): ReactElement => {
             gpuMetrics={getGpuMetrics(i18n, telemetry)}
             fanItems={telemetry.fans.map((fan) => ({
               id: fan.id,
-              label: fan.label,
+              label: getFanDisplayLabel(system.model, fan),
               value: formatRpm(i18n, fan.rpm),
             }))}
             fanCapability={capabilities.fanMode}

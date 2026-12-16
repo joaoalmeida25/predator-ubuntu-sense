@@ -16,7 +16,6 @@ export const AppSidebar = ({
   onPageChange,
 }: AppSidebarProps): ReactElement => {
   const { i18n, snapshotState } = useControlCenter();
-  const isConnected = snapshotState.status === "success";
 
   return (
     <AppSidebarView
@@ -27,14 +26,9 @@ export const AppSidebar = ({
       deviceName={
         snapshotState.data?.system.model ?? i18n.t("shell.modelUnknown")
       }
-      statusLabel={i18n.t(
-        isConnected
-          ? "shell.live"
-          : snapshotState.data
-            ? "shell.stale"
-            : "shell.offline",
-      )}
-      isConnected={isConnected}
+      osLabel={
+        snapshotState.data?.system.osVersion ?? i18n.t("shell.osUnknown")
+      }
       navigationItems={appNavigationItems.map((item) => ({
         id: item.id,
         label: i18n.t(item.labelKey),

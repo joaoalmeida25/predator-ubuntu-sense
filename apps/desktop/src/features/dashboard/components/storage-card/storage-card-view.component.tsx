@@ -1,13 +1,9 @@
-import type { CSSProperties, ReactElement } from "react";
+import type { ReactElement } from "react";
 
+import { RingGaugeView } from "../../../../shared/components/metric-ring/ring-gauge-view.component";
 import { PanelCardView } from "../../../../shared/components/panel-card/panel-card-view.component";
 import styles from "./storage-card.module.css";
 import type { StorageCardViewProps } from "./storage-card-view.types";
-
-const getDonutStyle = (percent: number | null): CSSProperties =>
-  ({
-    "--storage-progress": `${Math.max(0, Math.min(percent ?? 0, 100))}%`,
-  }) as CSSProperties;
 
 export const StorageCardView = ({
   i18n,
@@ -22,16 +18,13 @@ export const StorageCardView = ({
         <ul className={styles.drives}>
           {summary.drives.map((drive) => (
             <li key={drive.id} className={styles.drive}>
-              <span
-                className={`${styles.donut} ${
-                  drive.percent === null ? styles.donutUnknown : ""
-                }`}
-                style={getDonutStyle(drive.percent)}
-                role="img"
-                aria-label={`${drive.name}: ${drive.percentLabel}`}
-              >
-                <span aria-hidden="true">{drive.percentLabel}</span>
-              </span>
+              <RingGaugeView
+                value={drive.percentLabel}
+                percent={drive.percent}
+                tone="purple"
+                size="disk"
+                ariaLabel={`${drive.name}: ${drive.percentLabel}`}
+              />
 
               <div className={styles.body}>
                 <h3 className={styles.name} title={drive.name}>

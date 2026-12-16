@@ -78,7 +78,23 @@ export const PresetsView = ({
           ) : null}
           {isLoading ? <p className={controls.hint}>{i18n.t("presets.loading")}</p> : null}
           {!isLoading && !loadError && items.length === 0 ? (
-            <p className={styles.empty}>{i18n.t("presets.empty")}</p>
+            <div className={styles.empty}>
+              <svg
+                className={styles.emptyIcon}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m12 4 8 4.200-8 4.200-8-4.200Z" />
+                <path d="m4 12.400 8 4.200 8-4.200" />
+                <path d="m4 16.400 8 4.200 8-4.200" />
+              </svg>
+              <p>{i18n.t("presets.empty")}</p>
+            </div>
           ) : null}
 
           <ul className={styles.list}>

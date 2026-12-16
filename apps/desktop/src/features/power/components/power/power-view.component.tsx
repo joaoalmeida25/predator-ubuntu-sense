@@ -8,6 +8,69 @@ import controls from "../../../../shared/styles/controls.module.css";
 import styles from "./power.module.css";
 import type { PowerViewProps } from "./power-view.types";
 
+// Linear icons by setting id; unknown ids fall back to a neutral sliders glyph.
+const SettingIcon = ({ id }: { id: string }): ReactElement => {
+  let paths: ReactElement;
+
+  switch (id) {
+    case "batteryLimiter":
+      paths = (
+        <>
+          <rect x="3" y="7" width="16" height="10" rx="2" />
+          <path d="M21 10v4M7 10v4M11 10v4" />
+        </>
+      );
+      break;
+    case "bootSound":
+      paths = (
+        <>
+          <path d="M4 9.5h3.5L12 6v12l-4.500-3.500H4Z" />
+          <path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" />
+        </>
+      );
+      break;
+    case "backlightTimeout":
+      paths = (
+        <>
+          <circle cx="12" cy="12" r="8.500" />
+          <path d="M12 7.500V12l3 2" />
+        </>
+      );
+      break;
+    case "lcdOverride":
+      paths = (
+        <>
+          <rect x="3" y="4.500" width="18" height="12" rx="2" />
+          <path d="M8 20h8M12 16.500V20" />
+        </>
+      );
+      break;
+    case "usbCharging":
+      paths = (
+        <>
+          <path d="M12 3v14M12 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM12 10l4-3v2.500M12 13l-4-3" />
+          <circle cx="8" cy="9" r="1.200" />
+        </>
+      );
+      break;
+    default:
+      paths = <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6" />;
+  }
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths}
+    </svg>
+  );
+};
+
 export const PowerView = ({
   i18n,
   calibration,
@@ -62,8 +125,13 @@ export const PowerView = ({
         {settings.map((setting) => (
           <section key={setting.id} className={styles.row}>
             <div className={styles.info}>
-              <h2>{setting.title}</h2>
-              <p className={controls.hint}>{setting.description}</p>
+              <span className={styles.settingIcon} aria-hidden="true">
+                <SettingIcon id={setting.id} />
+              </span>
+              <div>
+                <h2>{setting.title}</h2>
+                <p className={controls.hint}>{setting.description}</p>
+              </div>
             </div>
             <div className={styles.control}>
               <p className={styles.state}>

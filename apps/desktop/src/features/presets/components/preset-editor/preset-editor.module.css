@@ -6,7 +6,8 @@
 
 .fieldGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  /* At most three columns. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(200px, 31%)), 1fr));
   gap: var(--space-1);
 }
 
@@ -17,7 +18,7 @@
   gap: var(--spacing-md);
   margin: 0;
   border: 0;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid rgba(120, 145, 210, 0.16);
   padding: var(--space-1) 0 0;
 }
 
@@ -30,7 +31,7 @@
 
 .lightingRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 46px minmax(90px, 140px) 44px;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(90px, 140px) 52px;
   align-items: center;
   gap: var(--spacing-sm);
 }

@@ -16,7 +16,7 @@
 
 .header strong {
   color: var(--color-text);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-value);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-strong);
   text-align: right;
@@ -29,7 +29,7 @@
 }
 
 .track {
-  height: 6px;
+  height: 10px;
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--color-track);

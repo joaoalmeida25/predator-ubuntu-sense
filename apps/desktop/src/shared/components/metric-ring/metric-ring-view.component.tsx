@@ -1,13 +1,8 @@
-import type { CSSProperties, ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import styles from "./metric-ring.module.css";
 import type { MetricRingViewProps } from "./metric-ring-view.types";
-
-const getProgressStyle = (percent: number | null): CSSProperties => {
-  return {
-    "--metric-progress": `${Math.max(0, Math.min(percent ?? 0, 100))}%`,
-  } as CSSProperties;
-};
+import { RingGaugeView } from "./ring-gauge-view.component";
 
 export const MetricRingView = ({
   label,
@@ -15,19 +10,11 @@ export const MetricRingView = ({
   detail,
   percent,
   tone,
+  size = "hero",
 }: MetricRingViewProps): ReactElement => {
-  const isKnown = percent !== null;
-
   return (
     <div className={styles.metric}>
-      <div
-        className={`${styles.ring} ${styles[tone]}`}
-        style={getProgressStyle(percent)}
-      >
-        <span className={isKnown ? styles.value : styles.valueUnknown}>
-          {value}
-        </span>
-      </div>
+      <RingGaugeView value={value} percent={percent} tone={tone} size={size} />
       <strong>{label}</strong>
       {detail ? <small>{detail}</small> : null}
     </div>

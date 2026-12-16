@@ -12,8 +12,7 @@ export interface AppSidebarViewProps {
   navigationLabel: string;
   deviceLabel: string;
   deviceName: string;
-  statusLabel: string;
-  isConnected: boolean;
+  osLabel: string;
   navigationItems: AppSidebarItem[];
   onPageChange: (pageId: AppPageId) => void;
 }

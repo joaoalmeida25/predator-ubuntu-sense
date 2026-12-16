@@ -9,8 +9,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 14px;
-  border-top: 1px solid var(--color-border);
-  padding: 7px 0;
+  border-top: 1px solid rgba(120, 145, 210, 0.14);
+  padding: 10px 0;
   font-size: var(--font-size-md);
 }
 
@@ -34,6 +34,24 @@
   font-weight: var(--font-weight-medium);
   overflow-wrap: anywhere;
   text-align: right;
+}
+
+.badgeOk,
+.badgeWarning {
+  display: inline-block;
+  border-radius: var(--radius-pill);
+  padding: 3px 12px;
+  font-size: var(--font-size-sm);
+}
+
+.badgeOk {
+  color: var(--color-green);
+  background: rgba(63, 207, 142, 0.14);
+}
+
+.badgeWarning {
+  color: var(--color-orange);
+  background: rgba(242, 166, 90, 0.14);
 }
 
 .empty {

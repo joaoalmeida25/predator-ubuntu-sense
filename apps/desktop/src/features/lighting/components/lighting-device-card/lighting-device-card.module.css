@@ -6,14 +6,37 @@
   font-size: var(--font-size-sm);
 }
 
-.current div span {
-  display: block;
-}
-
 .swatch {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   border: 1px dashed var(--color-border-strong);
-  border-radius: 10px;
+  border-radius: 12px;
+}
+
+/* Compact secondary row for the authorized verification. */
+.probe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px var(--space-1);
+  border-top: 1px solid rgba(120, 145, 210, 0.14);
+  padding-top: var(--space-1);
+}
+
+.probeHint {
+  min-width: 180px;
+  flex: 1 1 180px;
+}
+
+.probeNotice {
+  flex: 1 1 100%;
+}
+
+/* Cards stretch to equal height; apply sits on the shared base line. */
+.apply {
+  width: 100%;
+  min-height: 44px;
+  margin-top: auto;
 }

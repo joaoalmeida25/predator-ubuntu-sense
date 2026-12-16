@@ -6,7 +6,6 @@ import type { LightingDeviceCardProps } from "../lighting-device-card/lighting-d
 export interface LightingViewProps {
   i18n: Translator;
   devices: Omit<LightingDeviceCardProps, "i18n">[];
-  deviceImageUrl: string;
   rawState: string | null;
   keyboardEffects: ReactNode;
 }

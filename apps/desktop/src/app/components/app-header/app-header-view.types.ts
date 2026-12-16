@@ -4,5 +4,4 @@ export interface AppHeaderViewProps {
   profileLabel: string;
   statusLabel: string;
   isStatusHealthy: boolean;
-  osLabel: string;
 }

@@ -50,7 +50,6 @@ export const AppHeader = ({ activePage }: AppHeaderProps): ReactElement => {
           ? getProfileLabel(currentProfileId, currentProfile?.label, i18n)
           : i18n.t("shell.profileUnknown")
       }
-      osLabel={snapshot?.system.osVersion ?? i18n.t("shell.osUnknown")}
       statusLabel={i18n.t(getStatusKey(snapshotState))}
       isStatusHealthy={snapshotState.status === "success"}
     />

@@ -11,9 +11,10 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  padding: 24px 16px 20px;
+  padding: 26px 18px 22px;
   color: currentColor;
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--gradient-panel);
+  box-shadow: var(--shadow-panel);
   cursor: pointer;
   font: inherit;
   text-align: center;
@@ -22,7 +23,7 @@
 
 .profileCard:hover:not(:disabled) {
   border-color: color-mix(in srgb, currentColor 42%, transparent);
-  background: rgba(255, 255, 255, 0.045);
+  background: linear-gradient(160deg, #1a2340 0%, #121830 100%);
 }
 
 .profileCard:focus-visible {
@@ -36,7 +37,15 @@
 
 .profileCardActive {
   border-color: color-mix(in srgb, currentColor 70%, transparent);
-  background: color-mix(in srgb, currentColor 7%, transparent);
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, currentColor 14%, #151d33) 0%,
+      #101528 100%
+    );
+  box-shadow:
+    0 0 22px color-mix(in srgb, currentColor 22%, transparent),
+    var(--shadow-panel);
 }
 
 .profileCardApplying {
@@ -80,15 +89,15 @@
   position: relative;
   z-index: 1;
   display: grid;
-  width: 72px;
-  height: 72px;
+  width: 84px;
+  height: 84px;
   place-items: center;
   color: currentColor;
 }
 
 .profileIcon svg {
-  width: 62px;
-  height: 62px;
+  width: 74px;
+  height: 74px;
   overflow: visible;
   fill: none;
   stroke: currentColor;
@@ -106,15 +115,15 @@
 
 .profileTitle {
   color: var(--color-text);
-  font-size: clamp(18px, 1.25vw, 20px);
+  font-size: clamp(19px, 1.25vw, 22px);
   font-weight: var(--font-weight-strong);
 }
 
 .profileDescription {
   min-height: 40px;
   color: var(--color-muted);
-  font-size: 12.5px;
-  line-height: 1.42;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
 }
 
 .eco {

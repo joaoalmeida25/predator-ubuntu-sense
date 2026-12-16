@@ -27,59 +27,57 @@ export const DashboardView = ({
 
   return (
     <div className={styles.layout}>
-      <div className={styles.hero}>
-        <DeviceOverviewCard
-          title={i18n.t("dashboard.device")}
-          name={deviceName}
-          specs={deviceSpecs}
-        />
-      </div>
-
-      <div className={styles.main}>
-        <div className={styles.processors}>
-          <PanelCardView title={i18n.t("dashboard.cpu")}>
-            <ProcessorMetricsView
-              metrics={cpu}
-              emptyMessage={emptyMessage}
-              tone="purple"
-            />
-          </PanelCardView>
-
-          <PanelCardView title={i18n.t("dashboard.gpu")}>
-            <ProcessorMetricsView
-              metrics={gpu}
-              emptyMessage={emptyMessage}
-              tone="cyan"
-            />
-          </PanelCardView>
+      <div className={styles.primary}>
+        <div className={styles.device}>
+          <DeviceOverviewCard
+            title={i18n.t("dashboard.device")}
+            name={deviceName}
+            specs={deviceSpecs}
+          />
         </div>
 
-        <div className={styles.secondary}>
-          <PanelCardView title={i18n.t("metric.memory")}>
-            <MeterView {...memory} />
-            <DetailListView items={memoryItems} emptyMessage={emptyMessage} />
-          </PanelCardView>
+        <PanelCardView title={i18n.t("dashboard.cpu")}>
+          <ProcessorMetricsView
+            metrics={cpu}
+            emptyMessage={emptyMessage}
+            tone="purple"
+          />
+        </PanelCardView>
 
-          <PanelCardView title={i18n.t("dashboard.energy")}>
-            <MeterView {...battery} />
-            <DetailListView items={powerItems} emptyMessage={emptyMessage} />
-            <DetailListView
-              items={fanItems}
-              emptyMessage={i18n.t("dashboard.noFans")}
-            />
-          </PanelCardView>
-
-          <PanelCardView title={i18n.t("dashboard.runtime")}>
-            <DetailListView items={runtimeItems} emptyMessage={emptyMessage} />
-          </PanelCardView>
-        </div>
-
-        <StorageCardView
-          i18n={i18n}
-          title={i18n.t("storage.title")}
-          summary={storage}
-        />
+        <PanelCardView title={i18n.t("dashboard.gpu")}>
+          <ProcessorMetricsView
+            metrics={gpu}
+            emptyMessage={emptyMessage}
+            tone="cyan"
+          />
+        </PanelCardView>
       </div>
+
+      <div className={styles.secondary}>
+        <PanelCardView title={i18n.t("metric.memory")}>
+          <MeterView {...memory} />
+          <DetailListView items={memoryItems} emptyMessage={emptyMessage} />
+        </PanelCardView>
+
+        <PanelCardView title={i18n.t("dashboard.energy")}>
+          <MeterView {...battery} />
+          <DetailListView items={powerItems} emptyMessage={emptyMessage} />
+          <DetailListView
+            items={fanItems}
+            emptyMessage={i18n.t("dashboard.noFans")}
+          />
+        </PanelCardView>
+
+        <PanelCardView title={i18n.t("dashboard.runtime")}>
+          <DetailListView items={runtimeItems} emptyMessage={emptyMessage} />
+        </PanelCardView>
+      </div>
+
+      <StorageCardView
+        i18n={i18n}
+        title={i18n.t("storage.title")}
+        summary={storage}
+      />
     </div>
   );
 };

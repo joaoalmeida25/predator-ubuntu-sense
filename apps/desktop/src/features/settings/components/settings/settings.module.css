@@ -1,9 +1,16 @@
 /* Preferences and features side by side; the advanced area spans below. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  /* Preferences ~40%, features ~60%; the advanced area spans below. */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: start;
-  gap: var(--space-3) var(--space-4);
+  gap: var(--space-2);
+}
+
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .column {
@@ -19,7 +26,7 @@
 
 .form {
   display: flex;
-  max-width: 460px;
+  max-width: 520px;
   flex-direction: column;
   gap: var(--space-1);
 }
@@ -27,7 +34,7 @@
 .error {
   margin: 0 0 6px;
   color: var(--color-danger-text);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   white-space: pre-wrap;
 }
 
@@ -37,7 +44,7 @@
   overflow: auto;
   padding-left: 18px;
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
 }
 
@@ -45,12 +52,12 @@
   min-height: 180px;
   resize: vertical;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--font-size-sm);
 }
 
 .raw {
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
 }
 
 .raw pre {
@@ -68,8 +75,10 @@
 }
 
 .advanced > summary {
-  border-top: 1px solid var(--color-border);
-  padding: var(--space-1) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-1) var(--space-2);
+  background: var(--gradient-panel);
   color: var(--color-muted);
   cursor: pointer;
   font-size: var(--font-size-md);
@@ -92,8 +101,18 @@
   align-items: start;
   justify-content: space-between;
   gap: var(--space-1);
-  padding: 9px 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(120, 145, 210, 0.14);
+}
+
+.capabilityRow:last-child {
+  border-bottom: 0;
+}
+
+.capabilityInfo > span {
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
 }
 
 .capabilityInfo {
@@ -113,12 +132,14 @@
   font-size: var(--font-size-sm);
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
-  padding: 3px 9px;
+  padding: 4px 14px;
   white-space: nowrap;
 }
 
 .available {
+  border-color: rgba(63, 207, 142, 0.4);
   color: var(--color-green);
+  background: rgba(63, 207, 142, 0.1);
 }
 
 .unavailable {

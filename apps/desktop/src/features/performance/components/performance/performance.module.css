@@ -24,7 +24,7 @@
 
 .profileGrid {
   display: grid;
-  grid-auto-rows: minmax(184px, auto);
+  grid-auto-rows: minmax(220px, auto);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
   gap: var(--space-1);
 }
@@ -32,8 +32,65 @@
 .supportGrid {
   display: grid;
   min-height: 0;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: var(--space-2) var(--space-3);
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: var(--space-2);
+}
+
+/* Fan readouts side by side: icon, name and RPM in evidence. */
+.fans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fan {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.fanIcon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--color-cyan);
+}
+
+.fanIcon svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.fanText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.fanText span {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.fanText strong {
+  color: var(--color-text);
+  font-size: var(--font-size-value);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-strong);
+  line-height: 1.15;
 }
 
 .empty {

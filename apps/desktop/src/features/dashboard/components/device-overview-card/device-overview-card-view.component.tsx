@@ -12,17 +12,21 @@ export const DeviceOverviewCardView = ({
 }: DeviceOverviewCardViewProps): ReactElement => {
   return (
     <PanelCardView title={title}>
-      <img className={styles.deviceImage} src={deviceImageUrl} alt="" />
-      <strong className={styles.name}>{name}</strong>
+      <div className={styles.content}>
+        <img className={styles.deviceImage} src={deviceImageUrl} alt="" />
+        <div className={styles.info}>
+          <strong className={styles.name}>{name}</strong>
 
-      <dl className={styles.specList}>
-        {specs.map((spec) => (
-          <div key={spec.label}>
-            <dt>{spec.label}</dt>
-            <dd>{spec.value}</dd>
-          </div>
-        ))}
-      </dl>
+          <dl className={styles.specList}>
+            {specs.map((spec) => (
+              <div key={spec.label}>
+                <dt>{spec.label}</dt>
+                <dd>{spec.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
     </PanelCardView>
   );
 };

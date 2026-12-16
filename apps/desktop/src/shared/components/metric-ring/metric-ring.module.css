@@ -3,39 +3,62 @@
   min-width: 0;
   align-items: center;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   text-align: center;
 }
 
 .ring {
+  position: relative;
   display: grid;
-  width: 112px;
-  height: 112px;
   flex-shrink: 0;
   place-items: center;
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      circle at center,
-      var(--color-ring-hole) 0 72%,
-      transparent 73%
-    ),
-    conic-gradient(currentColor var(--metric-progress), var(--color-track) 0);
+}
+
+.sizeHero {
+  width: clamp(120px, 11vw, 160px);
+  height: clamp(120px, 11vw, 160px);
+}
+
+.sizeDisk {
+  width: clamp(84px, 7vw, 110px);
+  height: clamp(84px, 7vw, 110px);
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.track {
+  stroke: var(--color-track);
+}
+
+.arc {
+  stroke: currentColor;
 }
 
 .value,
 .valueUnknown {
-  max-width: 76px;
+  position: relative;
+  max-width: 70%;
   color: var(--color-text);
-  font-size: var(--font-size-value);
+  font-size: clamp(18px, 1.3vw + 8px, 30px);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-strong);
   line-height: 1.1;
 }
 
+.sizeDisk .value,
+.sizeDisk .valueUnknown {
+  font-size: clamp(16px, 0.8vw + 9px, 22px);
+}
+
 .valueUnknown {
   color: var(--color-dim);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-md);
 }
 
 .metric strong {
@@ -46,7 +69,7 @@
 
 .metric small {
   color: var(--color-muted);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 
 .cyan {

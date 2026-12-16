@@ -9,7 +9,6 @@ export const AppHeaderView = ({
   profileLabel,
   statusLabel,
   isStatusHealthy,
-  osLabel,
 }: AppHeaderViewProps): ReactElement => {
   return (
     <header className={styles.header}>
@@ -33,7 +32,6 @@ export const AppHeaderView = ({
           />
           {statusLabel}
         </span>
-        <span className={styles.osChip}>{osLabel}</span>
       </div>
     </header>
   );

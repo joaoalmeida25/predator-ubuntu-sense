@@ -9,6 +9,7 @@ import type {
   ControlSnapshot,
   RuntimeState,
 } from "../../../../shared/types/control-snapshot.type";
+import { getFanDisplayLabel } from "../../../../shared/utils/fan-label.utils";
 import {
   formatBytes,
   formatPercent,
@@ -144,7 +145,7 @@ const toViewProps = (
     ],
     fanItems: telemetry.fans.map((fan) => ({
       id: fan.id,
-      label: fan.label,
+      label: getFanDisplayLabel(system.model, fan),
       value: formatRpm(i18n, fan.rpm),
     })),
     runtimeItems: [
@@ -154,6 +155,7 @@ const toViewProps = (
         value: i18n.t(
           runtime.linuwuLoaded ? "dashboard.loaded" : "dashboard.notLoaded",
         ),
+        tone: runtime.linuwuLoaded ? "ok" : "warning",
       },
       {
         id: "platformProfile",
@@ -163,11 +165,16 @@ const toViewProps = (
             ? "common.available"
             : "dashboard.missing",
         ),
+        tone: runtime.platformProfileAvailable ? "ok" : "warning",
       },
       {
         id: "senseInterface",
         label: i18n.t("dashboard.senseInterface"),
         value: formatSenseInterface(i18n, runtime),
+        tone:
+          runtime.predatorSenseAvailable !== runtime.nitroSenseAvailable
+            ? "ok"
+            : "warning",
       },
     ],
     storage: getStorageSummary(i18n, system),

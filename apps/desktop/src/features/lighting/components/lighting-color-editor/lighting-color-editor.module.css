@@ -9,7 +9,7 @@
 
 .hexRow {
   display: grid;
-  grid-template-columns: auto minmax(0, 120px) auto;
+  grid-template-columns: auto minmax(0, 140px) auto;
   align-items: center;
   justify-content: start;
   gap: var(--spacing-sm);
@@ -57,13 +57,13 @@
 }
 
 .preview {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
 }
 
 .swatch {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border-radius: 50%;
   cursor: pointer;

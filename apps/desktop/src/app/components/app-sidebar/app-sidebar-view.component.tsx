@@ -10,8 +10,7 @@ export const AppSidebarView = ({
   navigationLabel,
   deviceLabel,
   deviceName,
-  statusLabel,
-  isConnected,
+  osLabel,
   navigationItems,
   onPageChange,
 }: AppSidebarViewProps): ReactElement => {
@@ -51,9 +50,8 @@ export const AppSidebarView = ({
 
       <section className={styles.device} aria-label={deviceLabel}>
         <p className={styles.deviceName}>{deviceName}</p>
-        <p className={isConnected ? styles.onlineRow : styles.offlineRow}>
-          <span className={styles.onlineDot} />
-          <span className={styles.statusLabel}>{statusLabel}</span>
+        <p className={styles.osLabel} title={osLabel}>
+          {osLabel}
         </p>
       </section>
     </aside>

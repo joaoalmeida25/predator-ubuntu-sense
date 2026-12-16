@@ -16,7 +16,19 @@ export const DetailListView = ({
       {items.map((item) => (
         <div key={item.id} className={styles.row}>
           <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
+          <dd>
+            {item.tone ? (
+              <span
+                className={
+                  item.tone === "ok" ? styles.badgeOk : styles.badgeWarning
+                }
+              >
+                {item.value}
+              </span>
+            ) : (
+              item.value
+            )}
+          </dd>
         </div>
       ))}
     </dl>
