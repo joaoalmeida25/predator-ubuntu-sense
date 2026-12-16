@@ -15,7 +15,7 @@ import { PresetsView } from "./presets-view.component";
 import type { PresetListItem } from "./presets-view.types";
 
 export const Presets = (): ReactElement => {
-  const { i18n, session, snapshotState, canWrite, pendingAction } = useControlCenter();
+  const { i18n, session, snapshotState, canWrite, desktopPower, pendingAction } = useControlCenter();
   const {
     presetsState,
     applyReport,
@@ -79,7 +79,7 @@ export const Presets = (): ReactElement => {
     return {
       reminders: eligible ? {
         launch: session.state.data?.launch === true,
-        disabled: !canWrite || !isListCurrent || isReviewRequired || isStorageUncertain ||
+        disabled: !desktopPower.canUseExplicitAction || !isListCurrent || isReviewRequired || isStorageUncertain ||
           !isExecutable || !!support?.unavailable.length,
         approve: (login, resume) => session.approve({ approved: preset, login, resume }),
       } : null,

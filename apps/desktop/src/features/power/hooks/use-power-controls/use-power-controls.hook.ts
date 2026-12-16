@@ -26,7 +26,7 @@ const settingServices: Record<
 };
 
 export const usePowerControls = (): UsePowerControlsResult => {
-  const { runAction, snapshotState, canWrite, i18n, readLatest } = useControlCenter();
+  const { runAction, snapshotState, canWrite, desktopPower, i18n, readLatest } = useControlCenter();
   const power = snapshotState.data?.power;
   const telemetry = snapshotState.data?.telemetry;
   const capabilities = snapshotState.data?.capabilities;
@@ -39,7 +39,7 @@ export const usePowerControls = (): UsePowerControlsResult => {
   }, [ready]);
 
   const calibrate = async (running: boolean): Promise<void> => {
-    if (!canWrite || !capabilities?.batteryCalibration.available ||
+    if (!(running ? canWrite : desktopPower.canUseExplicitAction) || !capabilities?.batteryCalibration.available ||
         (running ? !ready || !confirmed : power?.batteryCalibration !== true)) return;
     setConfirmed(false);
     await runAction({

@@ -1,23 +1,27 @@
-import { useEffect, useRef, useState } from "react";
-import { authorizeDesktopControls } from "../../services/session/authorize-desktop-controls/authorize-desktop-controls.service";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  authorizeDesktopControls, authorizeDesktopControlsAtStartup,
+} from "../../services/session/authorize-desktop-controls/authorize-desktop-controls.service";
 import {
   onDesktopSessionClosed, readDesktopPower, type DesktopPower,
 } from "../../services/session/read-desktop-power/read-desktop-power.service";
 import { getErrorMessage } from "../../utils/error-message.utils";
+import { createStartupAuthorization, desktopAuthorizationGates } from "./desktop-authorization.utils";
 
 const closed: DesktopPower = { active: false, busy: false, watts: null };
+const startup = createStartupAuthorization();
 
-interface DesktopPowerControls extends DesktopPower {
+interface DesktopAuthorization {
   connecting: boolean;
   error: string | null;
   connect: () => Promise<void>;
+  canAuthorize: boolean;
+  canWrite: boolean;
+  canUseExplicitAction: boolean;
 }
 
-export const useDesktopPower = (): DesktopPowerControls => {
+export const useDesktopPower = (): DesktopPower => {
   const [reading, setReading] = useState(closed);
-  const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const pending = useRef(false);
 
   useEffect(() => {
     let disposed = false;
@@ -63,20 +67,58 @@ export const useDesktopPower = (): DesktopPowerControls => {
     };
   }, []);
 
-  const connect = async (): Promise<void> => {
+  return reading;
+};
+
+export const useDesktopAuthorization = (
+  reading: DesktopPower,
+  snapshot: Parameters<typeof desktopAuthorizationGates>[0]["snapshot"],
+  hardwareHold: string | null,
+  pendingAction: string | null,
+): DesktopAuthorization => {
+  const [connecting, setConnecting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pending = useRef(false);
+  const { canAuthorize, canWrite, canUseExplicitAction } = desktopAuthorizationGates({
+    ...reading, snapshot, hardwareHold, pendingAction, connecting,
+  });
+
+  const request = useCallback(async (automatic: boolean): Promise<void> => {
     if (pending.current) return;
     pending.current = true;
     setConnecting(true);
     setError(null);
     try {
-      await authorizeDesktopControls();
+      if (automatic) {
+        await authorizeDesktopControlsAtStartup();
+      } else {
+        await authorizeDesktopControls();
+      }
     } catch (failure: unknown) {
       setError(getErrorMessage(failure));
     } finally {
       pending.current = false;
       setConnecting(false);
     }
+  }, []);
+
+  useEffect(() => {
+    if (document.visibilityState !== "visible") startup.consume();
+    document.addEventListener("visibilitychange", startup.consume);
+    return () => document.removeEventListener("visibilitychange", startup.consume);
+  }, []);
+
+  useEffect(() => {
+    if (startup.shouldRequest(snapshot, canAuthorize && document.visibilityState === "visible")) {
+      void request(true);
+    }
+  }, [canAuthorize, request, snapshot]);
+
+  const connect = async (): Promise<void> => {
+    if (!canAuthorize || document.visibilityState !== "visible") return;
+    startup.consume();
+    await request(false);
   };
 
-  return { ...reading, connecting, error, connect };
+  return { connecting, error, connect, canAuthorize, canWrite, canUseExplicitAction };
 };

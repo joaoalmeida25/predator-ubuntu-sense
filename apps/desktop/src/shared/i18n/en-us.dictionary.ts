@@ -86,6 +86,7 @@ export const enUS = {
   "metric.power": "Power draw",
   "metric.cpuPowerBusy": "N/A · controls busy",
   "settings.controlsBusy": "Desktop controls are busy",
+  "settings.controlsWaiting": "Waiting for administrator authorization…",
   "metric.cpuPowerLocked": "N/A · authorize desktop controls",
   "metric.cpuEnergyUnavailable": "N/A · package power reading unavailable",
   "settings.controlsActive": "Desktop controls authorized",
@@ -509,6 +510,7 @@ export const enUS = {
   "tech.preflight":
     "The setting became unavailable during the final check. Refresh before trying again.",
   "tech.authorization": "Authorization was cancelled or denied.",
+  "tech.desktopSessionClosed": "Desktop authorization ended. Authorize the controls again to continue.",
   "tech.installation":
     "The installed components are missing or do not match. Install matching versions.",
   "tech.response": "The system service returned no usable response.",

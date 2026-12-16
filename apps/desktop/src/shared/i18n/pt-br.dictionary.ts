@@ -87,6 +87,7 @@ export const ptBR: Dictionary = {
   "metric.power": "Consumo",
   "metric.cpuPowerBusy": "N/D · controles ocupados",
   "settings.controlsBusy": "Os controles da sessão estão ocupados",
+  "settings.controlsWaiting": "Aguardando autorização administrativa…",
   "metric.cpuPowerLocked": "N/D · autorize os controles",
   "metric.cpuEnergyUnavailable": "N/D · leitura do pacote indisponível",
   "settings.controlsActive": "Controles da sessão autorizados",
@@ -517,6 +518,7 @@ export const ptBR: Dictionary = {
   "tech.preflight":
     "O ajuste ficou indisponível na verificação final. Atualize antes de tentar novamente.",
   "tech.authorization": "A autorização foi cancelada ou negada.",
+  "tech.desktopSessionClosed": "A autorização da sessão terminou. Autorize os controles novamente para continuar.",
   "tech.installation":
     "Os componentes instalados estão ausentes ou não correspondem. Instale versões compatíveis entre si.",
   "tech.response": "O serviço do sistema não retornou uma resposta utilizável.",

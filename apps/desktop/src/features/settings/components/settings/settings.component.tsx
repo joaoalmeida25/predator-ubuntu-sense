@@ -125,7 +125,7 @@ export const Settings = (): ReactElement => {
         }) : i18n.t("common.notAvailable")}
         desktopActive={desktopPower.active}
         desktopWorking={desktopPower.connecting || desktopPower.busy}
-        desktopBusy={desktopPower.busy || desktopPower.connecting || pendingAction !== null || hardwareHold !== null}
+        desktopBusy={!desktopPower.canAuthorize}
         desktopError={desktopPower.error}
         onAuthorize={() => void desktopPower.connect()}
         sessionStatus={session.state.data}

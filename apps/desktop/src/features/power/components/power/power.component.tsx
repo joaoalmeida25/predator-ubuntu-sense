@@ -17,7 +17,7 @@ const powerSettings: readonly PowerSettingId[] = [
 const usbChargingLevels = [0, 10, 20, 30];
 
 export const Power = (): ReactElement => {
-  const { i18n, canWrite, pendingAction } = useControlCenter();
+  const { i18n, canWrite, desktopPower, pendingAction } = useControlCenter();
   const { setPowerSetting, setUsbChargingLevel, confirmed, setConfirmed, calibrate } = usePowerControls();
 
   const renderContent = ({
@@ -34,7 +34,7 @@ export const Power = (): ReactElement => {
         isPending: pendingAction === "calibration",
         onConfirm: setConfirmed,
         onRequest: () => void calibrate(power.batteryCalibration === false),
-        disabled: !canWrite || power.batteryCalibration === null ||
+        disabled: !(power.batteryCalibration === true ? desktopPower.canUseExplicitAction : canWrite) || power.batteryCalibration === null ||
           (power.batteryCalibration === false &&
             (power.batteryLimiter !== false || telemetry.acConnected !== true)),
       }}

@@ -5,7 +5,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { useDesktopPower } from "../../hooks/use-desktop-power/use-desktop-power.hook";
+import { useDesktopAuthorization, useDesktopPower } from "../../hooks/use-desktop-power/use-desktop-power.hook";
 import { useSession } from "../../hooks/use-session/use-session.hook";
 import type { SessionControls } from "../../hooks/use-session/use-session.types";
 import { useControlAction } from "../../hooks/use-control-action/use-control-action.hook";
@@ -28,7 +28,7 @@ export interface ControlCenterValue
   i18n: Translator;
   presets: UsePresetLibraryResult;
   session: SessionControls;
-  desktopPower: ReturnType<typeof useDesktopPower>;
+  desktopPower: ReturnType<typeof useDesktopPower> & ReturnType<typeof useDesktopAuthorization>;
   canWrite: boolean;
 }
 
@@ -54,6 +54,9 @@ export const ControlCenterProvider = ({
   const hardwareHold = actions.hardwareHold ?? (snapshot.snapshotState.status === "success"
     ? holdMessage(snapshot.snapshotState.data.runtime)
     : snapshot.snapshotState.status === "error" ? "Hardware hold status unknown. Snapshot unavailable." : null);
+  const authorization = useDesktopAuthorization(
+    desktopPower, snapshot.snapshotState.status, hardwareHold, actions.pendingAction,
+  );
 
   return (
     <ControlCenterContext.Provider
@@ -61,15 +64,11 @@ export const ControlCenterProvider = ({
         ...preferences,
         ...snapshot,
         ...actions,
-        desktopPower,
+        desktopPower: { ...desktopPower, ...authorization },
         i18n,
         hardwareHold,
         presets, session,
-        // Stale data is shown, but never used as the basis for a write.
-        canWrite:
-          snapshot.snapshotState.status === "success" &&
-          actions.pendingAction === null &&
-          hardwareHold === null,
+        canWrite: authorization.canWrite,
       }}
     >
       {children}

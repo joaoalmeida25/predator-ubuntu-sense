@@ -63,6 +63,7 @@ pub fn run() {
             record_validation_event,
             commands::broker::read_desktop_power,
             commands::broker::authorize_desktop_controls,
+            commands::broker::authorize_desktop_controls_at_startup,
             get_session_status,
             set_login_launch,
             save_session_review,

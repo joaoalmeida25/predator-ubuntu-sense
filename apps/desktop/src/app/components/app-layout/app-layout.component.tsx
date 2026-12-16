@@ -8,6 +8,7 @@ import { AppHeader } from "../app-header/app-header.component";
 import { AppSidebar } from "../app-sidebar/app-sidebar.component";
 import type { AppPageId } from "../../app.types";
 import { AppLayoutView } from "./app-layout-view.component";
+import { DesktopAuthorizationNoticeView } from "./desktop-authorization-notice-view.component";
 
 interface AppLayoutProps {
   activePage: AppPageId;
@@ -24,6 +25,7 @@ export const AppLayout = ({
     i18n,
     feedback,
     hardwareHold,
+    desktopPower,
     session,
     dismissFeedback,
   } = useControlCenter();
@@ -32,6 +34,7 @@ export const AppLayout = ({
     feedback.tone === "error" || feedback.tone === "warning" ||
     !/^(?:profile:|fan:|lighting:(?:keyboard|lid|zone|effect)$)/.test(feedback.actionKey)
   );
+  const showAuthorization = desktopPower.connecting || (!desktopPower.active && !desktopPower.busy);
 
   return (
     <AppLayoutView
@@ -39,7 +42,7 @@ export const AppLayout = ({
       notice={
         hardwareHold !== null ? (
           <HardwareHoldView i18n={i18n} message={hardwareHold} />
-        ) : session.notice || showFeedback ? (
+        ) : session.notice || showFeedback || showAuthorization ? (
           <>
             {session.notice && (
               <SessionNoticeView
@@ -50,6 +53,15 @@ export const AppLayout = ({
             )}
             {showFeedback && feedback && (
               <ActionFeedbackView i18n={i18n} feedback={feedback} onDismiss={dismissFeedback} />
+            )}
+            {showAuthorization && (
+              <DesktopAuthorizationNoticeView
+                i18n={i18n}
+                connecting={desktopPower.connecting}
+                disabled={!desktopPower.canAuthorize}
+                error={desktopPower.error}
+                onAuthorize={() => void desktopPower.connect()}
+              />
             )}
           </>
         ) : null

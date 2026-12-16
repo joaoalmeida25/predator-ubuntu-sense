@@ -87,6 +87,7 @@ export const esES: Dictionary = {
   "metric.power": "Consumo",
   "metric.cpuPowerBusy": "N/D · controles ocupados",
   "settings.controlsBusy": "Los controles de sesión están ocupados",
+  "settings.controlsWaiting": "Esperando autorización de administrador…",
   "metric.cpuPowerLocked": "N/D · autorice los controles",
   "metric.cpuEnergyUnavailable": "N/D · lectura del paquete no disponible",
   "settings.controlsActive": "Controles de sesión autorizados",
@@ -524,6 +525,7 @@ export const esES: Dictionary = {
   "tech.preflight":
     "El ajuste dejó de estar disponible en la comprobación final. Actualiza antes de volver a intentarlo.",
   "tech.authorization": "La autorización se canceló o se denegó.",
+  "tech.desktopSessionClosed": "La autorización de la sesión terminó. Vuelve a autorizar los controles para continuar.",
   "tech.installation":
     "Los componentes instalados faltan o no coinciden. Instala versiones compatibles entre sí.",
   "tech.response":
