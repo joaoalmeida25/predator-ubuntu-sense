@@ -30,7 +30,7 @@ Dependencies include `pkexec`, `polkitd`, `libdbus-1-3`, `libwebkit2gtk-4.1-0`, 
 
 ### Verified-package workflow
 
-The reviewed Debian package targets amd64. Download the package and SHA256SUMS from [GitHub Releases](https://github.com/joaoalmeida25/predator-ubuntu-sense/releases), when available, into the same directory. From that directory:
+The reviewed Debian package targets amd64. Download the package and `SHA256SUMS` from the [v1.0.0 release](https://github.com/joaoalmeida25/predator-ubuntu-sense/releases/tag/v1.0.0) into the same directory. From that directory:
 
 ~~~bash
 sha256sum -c SHA256SUMS
@@ -61,7 +61,7 @@ sudo apt remove predator-ubuntu-sense
 
 For rollback, keep the previous verified Debian archive and its checksum. After reconciling hardware state, reinstall that exact archive under the same offline conditions. Do not force an installation or bypass package-maintainer checks. Removal and purge intentionally retain protected state.
 
-The v1.0.0 candidate passed archive and protected-state checks, 13 isolated dpkg lifecycle scenarios, three isolated icon-package update/rollback scenarios and manual acceptance on the reference machine. The different-version update and downgrade used synthetic version metadata; the icon update used actual packages. The default `scripts/build-deb.sh` keeps candidate hardware gates disabled. For maintainer-only release validation, `scripts/build-deb.sh --release-candidate` selects the exact reviewed build gates for all three companions and verifies their archive bytes.
+The [maintainer release validation](CONTRIBUTING.md#maintainer-release-validation) section describes the package verification and release-test scope.
 
 Do not use `scripts/install-local.sh` as a complete desktop installer: it builds and installs the CLI/helper pair only. Local policy installation and migration have separate checks. The `/usr/local/bin` development installation and the packaged `/usr/bin` installation must not coexist. Never activate the legacy passwordless-rule path.
 
@@ -73,13 +73,11 @@ Before the first unpack, the installer can create a missing `/var/lib/predator-u
 
 The scripts check process activity and briefly probe the helper lock at individual stages. These checks leave gaps between stages and cannot prevent launches during dpkg. Abort handlers leave state alone. Removal and purge preserve the directory, its inode, its contents and any evidence. If state is missing unexpectedly, inaccessible, held or busy, stop and have an administrator investigate. Reverting the package version is a separate offline operation with preserved, reconciled state. An uncertain hardware operation requires reconciliation before a package revert.
 
-### Isolated release QA
-
-Run the fixture suite as an unprivileged user with `python3 scripts/test_deb_lifecycle.py`. For actual dpkg QA, use a disposable amd64 Ubuntu VM with its own filesystems and process namespace, no host mounts or hardware passthrough, and a snapshot. Build and verify the release candidate, then verify fresh install, retry, reinstall, upgrade, downgrade, remove and purge with dpkg. Check state owners, modes, inodes and fixture contents after each operation. Exercise local conflicts, pending evidence, a held directory lock and an inert process with a matching executable name. Use controlled dpkg fault cases to confirm the abort and failed-upgrade behavior. Keep the installed reference system outside this QA environment.
+Maintainers: the isolated lifecycle QA procedure is in [CONTRIBUTING.md](CONTRIBUTING.md#maintainer-release-validation). Don't run it on an installed machine.
 
 ### First launch
 
-Run the application from your application menu as your normal user. Approve the native Polkit dialog if you intend to use supported hardware controls. If you cancel or the session ends, authorize explicitly through the app when needed. See [First use](README.md#first-use).
+Start the app from the application menu as your normal user. See [First use](README.md#first-use).
 
 ## Optional PredatorSense key
 

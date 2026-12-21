@@ -4,7 +4,7 @@
 
 ## Supported release status
 
-Version 1.0.0 has undergone independent focal security reviews, isolated Debian lifecycle validation and manual acceptance on the reference machine. There is no published support window or security-maintenance SLA. These checks are not a certification of other hardware.
+Version 1.0.0 underwent targeted independent security reviews during development, Debian lifecycle tests in isolated environments and manual acceptance on the reference machine. These checks do not certify other hardware. There is no guaranteed security support period.
 
 ## Security model
 

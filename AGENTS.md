@@ -1,382 +1,86 @@
 # AGENTS.md
 
-Guidance for coding assistants working in this repository.
+Notes for coding assistants working in this repository. User-facing docs are in `README.md`, `INSTALL.md`, `CONTRIBUTING.md` and `SECURITY.md`; this file only covers what you need to change code safely.
 
-## Project overview
+## What this is
 
-Predator Ubuntu Sense is an unofficial Linux control center for Acer Predator laptops. It is a modular monorepo with Rust system-integration crates and a Tauri + React desktop app.
-
-Primary runtime boundary:
+Unofficial Linux control center for a specific Acer Predator laptop (reference: PHN16-73 on Ubuntu 26.04). It integrates with the external Linuwu Sense driver; it is not a driver. Rust workspace plus a Tauri 2 + React + TypeScript desktop app. License: MIT.
 
 ```text
 React UI -> Tauri commands -> predatorctl -> predator-core -> Linux interfaces
-                                      |
-                                      └-> predator-helper for privileged writes
+                                   └-> predator-helper (privileged writes)
 ```
-
-The React frontend is not a hardware-control layer. Keep hardware rules, Linux integration details, sysfs access, shell execution, and privileged operations out of React.
-
-## Monorepo structure
 
 ```text
-crates/
-├── predator-core       # Shared domain logic and Linux adapters
-├── predatorctl         # CLI used by users and Tauri commands
-└── predator-helper     # Privileged helper for protected writes
-
-apps/
-└── desktop             # Tauri + React desktop application
+crates/predator-core     domain rules, Linux adapters, guarded lifecycle, broker
+crates/predatorctl       CLI and authenticated helper launcher
+crates/predator-helper   restricted privileged operations
+apps/desktop             React UI (src/) and Tauri host (src-tauri/)
+packaging/, scripts/     Polkit policy, Debian lifecycle, build and verification tools
 ```
 
-Important desktop paths:
+## Invariants
 
-```text
-apps/desktop/src/
-├── app/                # App shell, shell state, app-level layout components
-├── assets/             # Global frontend assets shared by app/features
-├── features/           # Feature folders
-├── shared/             # Shared components, services, styles, types, utils
-└── main.tsx
+- The frontend is not a security or hardware boundary. React never touches sysfs, `pkexec`, `sudo`, shell commands or raw device paths; services only call Tauri `invoke`.
+- Privileged operations stay centralized in `predator-helper`. Tauri routes reads through `predatorctl`; the CLI launches the authenticated broker and the desktop uses the bound channel for routine requests.
+- The GUI never runs as root. No passwordless Polkit rules, no automatic hardware writes, no replay or retry of uncertain writes, no application "reset" of a mutation hold.
+- Unknown or unsupported values show as unavailable. Do not invent telemetry or show simulated data as real.
+- Hardware features are compile-time gated by the `candidate-*` features in `crates/predator-core/Cargo.toml` (ENE lighting also needs `PREDATOR_ENE_RGB_VALIDATION=1` at compile time). Defaults are off. Do not enable them in default builds, CI or tests. Desktop, `predatorctl` and helper must be built with matching gates.
+- Do not change hardware/runtime logic, Tauri command names, install scripts or packaging unless the task asks for it.
+- Do not commit official Acer/Predator artwork or logos.
+- Never put credentials, local caches, compiled binaries or diagnostics in commits.
 
-apps/desktop/src-tauri/src/
-├── commands/
-├── lib.rs
-└── main.rs
-```
+## What not to run
 
-## Frontend asset rules
+Unless the task explicitly says so, do not:
 
-Global UI assets must live under `apps/desktop/src/assets`, not under `shared/assets`.
+- start `pnpm tauri dev` or any GUI,
+- use `sudo`/`pkexec`, install packages, or run `scripts/install-local.sh`,
+- load/unload drivers, touch `/var/lib/predator-ubuntu-sense`, or probe hardware,
+- run `scripts/build-deb.sh` or any dpkg lifecycle outside a disposable VM.
 
-Use this structure:
+Tests are synthetic and unprivileged. A passing test is not evidence that hardware works.
 
-```text
-apps/desktop/src/assets/
-├── brand/
-│   └── predator-ubuntu-mark.svg
-├── device/
-│   ├── predator-laptop.webp
-│   ├── predator-laptop-thumb.webp
-│   └── thermal-underside.webp
-└── icons/
-    ├── navigation/
-    └── performance-profiles/
-```
+## Frontend layout
 
-Rules:
+Source is in `apps/desktop/src`: `app/` (shell), `features/<name>/`, `shared/` (components, services, styles, types, utils), `assets/` (global assets: `brand/`, `device/`, `icons/`).
 
-- Use WebP for heavy generated visual assets such as notebook and thermal renders when transparency works correctly.
-- Use SVG for brand marks, UI icons, navigation icons, and profile icons.
-- Do not commit official Acer/Predator artwork or proprietary logos.
-- Do not keep duplicate asset trees under `shared/assets`.
-- Import global assets from `src/assets/...`.
-- Keep feature-specific assets inside the feature only when the asset is truly not reused anywhere else.
-
-## React architecture rules
-
-Use feature folders and keep responsibilities separated for all non-trivial components, hooks, services, contexts, and utilities.
+The app has six active pages (overview, performance, lighting, power, presets, settings). Navigation is local shell state in `app.component.tsx`; there is no router, and none should be added without a request. There are no disabled or "Soon" entries; do not add dead header or sidebar buttons.
 
 Responsibility split:
 
-- Controller/component: orchestrates a feature or component, calls hooks, derives callbacks, passes props to views, does not call Tauri `invoke` directly.
-- View: render-only, receives all data and callbacks through typed props, does not call hooks, services, context providers, or Tauri.
-- Hook: owns React state, async state transitions, loading/success/error handling, and refresh/reload functions.
-- Service: external integration only, calls Tauri `invoke`, does not know React or components.
-- Context: owns provider wiring and state distribution only; keep business/data loading in hooks or services.
-
-Required folder shape for a feature:
-
-```text
-features/example/
-├── components/
-│   └── example/
-│       ├── example.component.tsx           # controller/orchestration
-│       ├── example-view.component.tsx      # render-only view
-│       ├── example-view.types.ts           # view props and local view types
-│       └── example.module.css              # component CSS module
-├── hooks/
-│   └── use-example/
-│       ├── use-example.hook.ts
-│       └── use-example.types.ts
-├── services/
-│   └── example-action/
-│       ├── example-action.service.ts
-│       └── example-action.types.ts         # only when needed
-├── mocks/
-│   └── example.mock.ts
-└── types/
-    └── example.type.ts
-```
-
-A feature component folder may contain additional local subcomponents only if each follows the same controller/view split when it has logic, state, derived rendering, or non-trivial props.
-
-Pure, tiny static components may be view-only, but prefer the full split whenever the component is part of a page, card, shell, or reusable UI area.
-
-## App shell structure
-
-The `app` directory must also follow folder-per-component organization. App shell components are not feature screens, but they still follow controller/view separation when they contain behavior or meaningful props.
-
-Expected app shell shape:
-
-```text
-apps/desktop/src/app/
-├── app.component.tsx
-├── app.types.ts
-├── app-navigation.config.ts
-└── components/
-    ├── app-layout/
-    │   ├── app-layout.component.tsx
-    │   ├── app-layout-view.component.tsx
-    │   ├── app-layout-view.types.ts
-    │   └── app-layout.module.css
-    ├── app-header/
-    │   ├── app-header.component.tsx
-    │   ├── app-header-view.component.tsx
-    │   ├── app-header-view.types.ts
-    │   └── app-header.module.css
-    └── app-sidebar/
-        ├── app-sidebar.component.tsx
-        ├── app-sidebar-view.component.tsx
-        ├── app-sidebar-view.types.ts
-        └── app-sidebar.module.css
-```
-
-Rules:
-
-- `app.component.tsx` owns app-level active page state until routing is explicitly introduced.
-- `app-layout.component.tsx` should orchestrate layout-level props only.
-- `app-header-view.component.tsx` and `app-sidebar-view.component.tsx` must be render-only.
-- Do not introduce React Router until explicitly requested.
-- Future sidebar entries must remain disabled with a subtle `Soon` status until the feature is implemented.
-
-## Component naming and file naming
-
-Use these suffixes consistently:
-
-```text
-*.component.tsx        # controller/orchestrator component
-*-view.component.tsx   # render-only component
-*-view.types.ts        # props for the view
-*.hook.ts              # hook implementation
-*.service.ts           # service implementation
-*.type.ts              # shared/domain-like type definitions
-*.types.ts             # grouped local types when multiple are needed
-*.mock.ts              # mock data
-*.module.css           # CSS Module
-```
-
-Use kebab-case for file and folder names:
-
-```text
-app-header.component.tsx
-use-dashboard-status.hook.ts
-get-performance-profiles.service.ts
-performance-profile-card-view.component.tsx
-```
-
-## TypeScript and React style
-
-- Do not use default exports in repository-owned frontend code.
-- Use named exports for components, hooks, services, types, and utilities.
-- Use arrow functions for components, hooks, services, and handlers.
-- Do not use `React.FC` as the default component style.
-- Components should return `ReactElement` when applicable.
-- Import React types with `import type`.
-- Props must always be explicitly typed.
-- Avoid `any`; use `unknown` plus narrowing when needed.
-- Services must declare explicit return types, for example `Promise<string>`.
-- Hooks must declare explicit return types.
-- Use the shared `AsyncState<TData>` type for async UI state.
-
-Example:
-
-```tsx
-import type { ReactElement } from "react";
-
-import { DashboardView } from "./dashboard-view.component";
-
-export const Dashboard = (): ReactElement => {
-  return <DashboardView />;
-};
-```
-
-## Service organization rules
-
-Shared integration services belong under `apps/desktop/src/shared/services`.
-
-Use folder-per-service organization:
-
-```text
-shared/services/
-└── performance/
-    ├── get-performance-profiles/
-    │   └── get-performance-profiles.service.ts
-    └── set-performance-profile/
-        └── set-performance-profile.service.ts
-```
-
-Rules:
-
-- A service calls Tauri `invoke` or another integration boundary.
-- A service must not import React.
-- A service must not use hooks.
-- A service must not know about component props.
-- A service must have an explicit return type.
-- Keep feature-specific services under the feature only when they are not reusable.
-
-## Hook organization rules
-
-Hooks must live in their own folder:
-
-```text
-features/dashboard/hooks/
-└── use-dashboard-status/
-    ├── use-dashboard-status.hook.ts
-    └── use-dashboard-status.types.ts
-```
-
-Rules:
-
-- Hooks own state and async transitions.
-- Hooks may call services.
-- Hooks must not render JSX.
-- Hooks must not contain CSS or DOM layout assumptions.
-- Hooks must have explicit return types.
-
-## Styling rules
-
-- Use CSS Modules for feature-specific and component-specific styles.
-- Do not add `styled-components`.
-- Keep `shared/styles/global.css` limited to reset/base styles, design tokens, `body`, `:root`, and universal selectors.
-- Do not put feature-specific classes such as dashboard cards or grids in global CSS.
-- CSS Modules should consume global tokens rather than hardcoding repeated colors, radii, spacing, and shadows.
-
-Design tokens should cover:
-
-```text
-colors
-font sizes
-font weights
-spacing
-radii
-shadows
-glow values
-z-index
-transitions
-minimum shell sizes
-```
-
-## Desktop window and layout conventions
-
-The desktop app is desktop-first.
-
-Target defaults:
-
-```text
-Default window width: 1560
-Default window height: 840
-Minimum window width: 1280
-Minimum window height: 760
-```
-
-Rules:
-
-- Configure the Tauri window with the default/minimum dimensions above unless a task changes the target.
-- The app shell should use `height: 100vh` and avoid main-window scroll at the default size.
-- Allow internal content scrolling only when the viewport is below the minimum comfortable layout height.
-- Dashboard and Performance should be optimized for the default window size first.
-- Do not attempt full mobile responsiveness; this is a desktop control-center app.
-- Keep cards and grids stable at common laptop resolutions such as 1366x768, 1440x900, 1536x864, and 1920x1080.
-
-## Desktop shell and visual placeholders
-
-- The desktop app uses an internal React app shell with sidebar/header state instead of React Router.
-- Keep page navigation local to the shell until routing is explicitly required.
-- The Dashboard AI Core is a CSS/SVG placeholder component prepared for a future WebGL implementation.
-- Do not replace the AI Core placeholder with Three.js or React Three Fiber until that integration is requested.
-- Do not surface internal implementation notes such as "mock", "placeholder", or "future replacement" in user-facing UI unless the purpose is explicit diagnostics.
-
-## Header conventions
-
-The app header should remain minimal.
-
-Allowed current header content:
-
-```text
-current page context
-active performance mode
-runtime status
-OS version
-```
-
-Do not reintroduce inactive alert/settings/AI-assistant button clutter unless the corresponding feature is implemented.
-
-## Sidebar conventions
-
-- Sidebar icons and app branding must use original project artwork.
-- Do not ship official Acer/Predator logos or proprietary assets.
-- Dashboard and Performance are active pages.
-- Future entries should remain visible but disabled with a subtle `Soon` status.
-- Disabled items must not look clickable.
-- Keep icon stroke, size, spacing, hover, focus, and selected states consistent.
-
-## Mock and placeholder rules
-
-Keep mocked telemetry and future improvements isolated and tracked in the project's engineering documentation.
-
-Rules:
-
-- Mock telemetry must be isolated in feature mock files.
-- Do not scatter literal mock values across views.
-- Do not show the word "mock" in normal user-facing UI.
-- Prefer "Not available" over invented values when the value would mislead the user.
-- Visual placeholders are acceptable for future features only when clearly tracked in backlog.
-
-## Tauri and Rust boundaries
-
-- React must not call `sysfs`, `pkexec`, `sudo`, shell scripts, or privileged commands directly.
-- React services call Tauri `invoke` only.
-- Tauri commands call `predatorctl` for system data and actions.
-- `predatorctl` delegates privileged writes to `predator-helper`.
-- Privileged operations must remain centralized in `predator-helper`.
-- Do not alter hardware/runtime logic unless the task explicitly asks for it.
-- Preserve existing Tauri command names unless a coordinated migration is required.
-
-Current dashboard command contracts:
-
-```text
-get_system_status
-get_driver_status
-```
-
-Current performance command contracts:
-
-```text
-get_current_performance_profile
-list_performance_profiles
-set_performance_profile
-```
-
-## Change discipline
-
-- Do not add new libraries unless there is a concrete need.
-- Do not add routing until a task requires it.
-- Do not implement new feature screens as part of refactor-only tasks.
-- Do not change install scripts or packaging behavior unless requested.
-- Preserve current Dashboard and Performance behavior when refactoring visual structure.
-- Keep commits focused by architectural area or feature when possible.
-
-## Required validation before finishing
-
-Run these commands before handing work back when the change touches relevant areas:
+- **Component** (`*.component.tsx`): orchestrates, calls hooks, passes typed props to the view. No direct `invoke`.
+- **View** (`*-view.component.tsx`, `*-view.types.ts`): render-only; no hooks, services or Tauri.
+- **Hook** (`use-*.hook.ts`): state, async transitions, loading/error handling.
+- **Service** (`*.service.ts`): the `invoke` boundary only; no React, explicit return type.
+- **Context**: provider wiring only.
+
+Style:
+
+- Folder-per-component/hook/service, kebab-case names, suffixes as above plus `*.type(s).ts`, `*.mock.ts`, `*.module.css`.
+- Named exports only, arrow functions, `import type` for types, explicit prop and return types, no `any` (use `unknown` and narrow). Use the shared `AsyncState<TData>` for async UI state.
+- CSS Modules consuming the tokens in `shared/styles/global.css`; keep global CSS to reset, tokens and base selectors. No `styled-components`.
+- Add UI text to all three dictionaries (English, Brazilian Portuguese, Spanish). Do not show words like "mock" or "placeholder" in normal UI.
+- Window: default 1560x840, minimum 1280x760 (`tauri.conf.json`). Desktop-first; no mobile layout. Avoid main-window scroll at the default size.
+- Global assets live under `src/assets` (SVG for marks and icons, WebP for heavy renders), not under `shared/`. No new dependencies without a concrete need.
+
+## Commands
+
+From the repository root:
 
 ```bash
-cargo fmt
-cargo check
-
-cd apps/desktop
-pnpm build
-pnpm tauri dev
+cargo check --locked --workspace
+cargo test --locked --workspace -- --test-threads=1
+python3 -B -m unittest discover -s scripts -p 'test_*.py'
+git diff --check
 ```
 
-If `pnpm tauri dev` is interactive or cannot be kept running in the current environment, start it long enough to verify compilation and report exactly what happened.
+From `apps/desktop`:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm test
+pnpm build
+```
+
+Tested toolchain: Rust 1.97.1, Node 22.23.1, pnpm 9.12.2. Tauri needs `apps/desktop/dist` (from `pnpm build`) before it compiles in tests. Report exactly which of these you ran and which you skipped.

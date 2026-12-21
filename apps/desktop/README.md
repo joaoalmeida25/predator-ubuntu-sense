@@ -2,18 +2,7 @@
 
 [Project home](../../README.md) · [Contributing](../../CONTRIBUTING.md) · [Security](../../SECURITY.md)
 
-Tauri + React + TypeScript control center. The frontend calls typed Tauri commands; hardware rules and privileged writes live in the Rust layers.
-
-## Pages
-
-| Page | Contents |
-| --- | --- |
-| Overview | Device information, CPU/GPU metrics, memory, storage, battery, fans and integration status |
-| Performance | Firmware profiles, temperatures, utilization and supported fan controls |
-| Lighting | Supported keyboard colors, zones, effects, brightness and verified cover-logo control |
-| Power | Battery, AC, supported limits, device settings and guarded calibration |
-| Presets | Create, edit, delete and explicitly apply, with per-step results |
-| Settings | Language, refresh interval, authorization, runtime capabilities and diagnostics |
+Tauri + React + TypeScript control center with six pages (see the [main README](../../README.md#features)). The frontend calls typed Tauri commands; hardware rules and privileged writes live in the Rust layers. Code structure rules for contributors are in [AGENTS.md](../../AGENTS.md).
 
 ## Polling and control flow
 
