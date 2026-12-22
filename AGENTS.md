@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for coding assistants working in this repository. User-facing docs are in `README.md`, `INSTALL.md`, `CONTRIBUTING.md` and `SECURITY.md`; this file only covers what you need to change code safely.
+Development conventions and instructions for coding assistants. See [README.md](README.md), [INSTALL.md](INSTALL.md) and [SECURITY.md](SECURITY.md) for product and user-facing guidance.
 
 ## What this is
 
@@ -25,7 +25,7 @@ packaging/, scripts/     Polkit policy, Debian lifecycle, build and verification
 - Privileged operations stay centralized in `predator-helper`. Tauri routes reads through `predatorctl`; the CLI launches the authenticated broker and the desktop uses the bound channel for routine requests.
 - The GUI never runs as root. No passwordless Polkit rules, no automatic hardware writes, no replay or retry of uncertain writes, no application "reset" of a mutation hold.
 - Unknown or unsupported values show as unavailable. Do not invent telemetry or show simulated data as real.
-- Hardware features are compile-time gated by the `candidate-*` features in `crates/predator-core/Cargo.toml` (ENE lighting also needs `PREDATOR_ENE_RGB_VALIDATION=1` at compile time). Defaults are off. Do not enable them in default builds, CI or tests. Desktop, `predatorctl` and helper must be built with matching gates.
+- Hardware features are compile-time gated by the `candidate-*` features in `crates/predator-core/Cargo.toml` (ENE lighting also needs `PREDATOR_ENE_RGB_VALIDATION=1` at compile time). Defaults are off; do not enable them in default builds, CI or routine QA. The fan-curve gate is shadow evaluation only; its write path stays blocked. Desktop, `predatorctl` and helper must use matching gates.
 - Do not change hardware/runtime logic, Tauri command names, install scripts or packaging unless the task asks for it.
 - Do not commit official Acer/Predator artwork or logos.
 - Never put credentials, local caches, compiled binaries or diagnostics in commits.
@@ -64,7 +64,16 @@ Style:
 - Window: default 1560x840, minimum 1280x760 (`tauri.conf.json`). Desktop-first; no mobile layout. Avoid main-window scroll at the default size.
 - Global assets live under `src/assets` (SVG for marks and icons, WebP for heavy renders), not under `shared/`. No new dependencies without a concrete need.
 
+## Runtime behavior
+
+- Poll control snapshots every 3–60 seconds (default 5); coalesce reads and discard results superseded by a write. Unknown or stale data cannot authorize changes. Authorized broker power samples are separate (~1 second); clear invalid/stale samples and never authorize from a read.
+- One startup authorization attempt per eligible foreground launch, healthy snapshot and clear hold; no automatic retry after cancellation, revocation or expiry. Routine mutations require an authorized session; calibration stop retains its guarded pre-dispatch authorization route. Local presets/preferences need no hardware session. Run one action at a time with independent readback when applicable.
+- Preset names: 1–80 printable Unicode code points after trimming. Apply sends `expectedPreset`; `PRESET_STALE:` requires reviewing and confirming the reloaded preset. Retain the last apply report until dismissed, across pages.
+- `STORAGE_UNCERTAIN:` requires a fresh read and reconciliation before further storage writes; do not duplicate an uncertain creation. `MUTATION_UNCERTAIN:` or an unknown/unresolved hold blocks hardware requests; a refresh does not clear it. Preserve evidence and use [SECURITY.md](SECURITY.md); read-only diagnostics and eligible local actions remain available.
+
 ## Commands
+
+Prerequisites: Linux, Rust, Node.js, pnpm, Python 3 and [Tauri v2 Linux prerequisites](https://v2.tauri.app/start/prerequisites/). Keep both lockfiles intact. Build the frontend before Rust checks.
 
 From the repository root:
 
@@ -83,4 +92,10 @@ pnpm test
 pnpm build
 ```
 
-Tested toolchain: Rust 1.97.1, Node 22.23.1, pnpm 9.12.2. Tauri needs `apps/desktop/dist` (from `pnpm build`) before it compiles in tests. Report exactly which of these you ran and which you skipped.
+Tested toolchain: Rust 1.97.1, Node 22.23.1, pnpm 9.12.2 (not minimum versions). Tauri needs `apps/desktop/dist` from `pnpm build`. CI runs default-feature checks and synthetic tests, without installing the app or driver. Frontend tests use `node:test` and TypeScript stripping, not GUI or physical tests. Report exactly which checks ran. Release-candidate QA additionally requires the exact reviewed feature gates and ENE interlock; see [release validation](INSTALL.md#maintainer-release-validation).
+
+Only start `pnpm tauri dev` with explicit authorization; hardware reads need trusted matching companions. Do not bypass native executable checks.
+
+Keep contributions focused; explain behavior, assumptions and tests, understand and review all changes, disclose meaningful AI assistance in the submission, and respect the MIT license and third-party licenses. Never copy incompatible GPL code. Add focused regression tests and distinguish sanitized physical observations from synthetic results. Discuss privilege/hardware changes before implementation.
+
+For icon maintenance, use `apps/desktop/src/assets/brand/app-icons/originais/controle-performance.png` and its checksums. Regenerate the canonical nine bundled PNGs under `apps/desktop/src-tauri/icons/` as listed in `tauri.conf.json`, check dimensions/transparency and verify the launcher/package. Do not substitute proprietary artwork.

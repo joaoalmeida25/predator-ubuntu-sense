@@ -80,14 +80,10 @@ pnpm test
 pnpm build
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites, Rust checks and pull request rules, the [desktop guide](apps/desktop/README.md) for runtime behavior, and [CHANGELOG.md](CHANGELOG.md) for what's in v1.0.0.
-
-## AI assistance
-
-I used AI coding agents throughout development, including implementation, testing, review and documentation. I'm responsible for the architecture, validation and releases.
+See [AGENTS.md](AGENTS.md) for development conventions and validation, and [GitHub Releases](https://github.com/joaoalmeida25/predator-ubuntu-sense/releases) for version history.
 
 ## License and acknowledgements
 
-Source code is under the [MIT license](LICENSE). This project is independent of Linuwu Sense, which is maintained separately under GPL-3.0; this repository does not distribute its kernel module. I also used AI to create the visual assets, including the app icon. No official Acer or Predator artwork is included. Third-party components keep their own licenses. Acer and Predator are trademarks of their owners.
+Source code is under the [MIT license](LICENSE). This project is independent of Linuwu Sense, which is maintained separately under GPL-3.0; this repository does not distribute its kernel module. AI tools assisted development (implementation, tests, review and documentation) and the creation of visual assets, including the app icon. No official Acer or Predator artwork is included. Third-party components keep their own licenses. Acer and Predator are trademarks of their owners.
 
 This is a community project, **not affiliated with or endorsed by Acer**. Hardware control is model-specific; use it at your own risk.

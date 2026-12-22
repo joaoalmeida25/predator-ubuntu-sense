@@ -61,7 +61,7 @@ sudo apt remove predator-ubuntu-sense
 
 For rollback, keep the previous verified Debian archive and its checksum. After reconciling hardware state, reinstall that exact archive under the same offline conditions. Do not force an installation or bypass package-maintainer checks. Removal and purge intentionally retain protected state.
 
-The [maintainer release validation](CONTRIBUTING.md#maintainer-release-validation) section describes the package verification and release-test scope.
+See [maintainer release validation](#maintainer-release-validation) for the package verification and release-test scope.
 
 Do not use `scripts/install-local.sh` as a complete desktop installer: it builds and installs the CLI/helper pair only. Local policy installation and migration have separate checks. The `/usr/local/bin` development installation and the packaged `/usr/bin` installation must not coexist. Never activate the legacy passwordless-rule path.
 
@@ -73,7 +73,7 @@ Before the first unpack, the installer can create a missing `/var/lib/predator-u
 
 The scripts check process activity and briefly probe the helper lock at individual stages. These checks leave gaps between stages and cannot prevent launches during dpkg. Abort handlers leave state alone. Removal and purge preserve the directory, its inode, its contents and any evidence. If state is missing unexpectedly, inaccessible, held or busy, stop and have an administrator investigate. Reverting the package version is a separate offline operation with preserved, reconciled state. An uncertain hardware operation requires reconciliation before a package revert.
 
-Maintainers: the isolated lifecycle QA procedure is in [CONTRIBUTING.md](CONTRIBUTING.md#maintainer-release-validation). Don't run it on an installed machine.
+Maintainers: run lifecycle QA only as described in [maintainer release validation](#maintainer-release-validation), not on an installed machine.
 
 ### First launch
 
@@ -121,3 +121,9 @@ The Settings page also provides capability reasons and diagnostics. Use the exac
 | Missing or mismatched companion | Do not combine binaries from separate builds or paths; use the verified complete release. |
 
 If removal or migration reports unknown files, active operations or protected state, stop. Never recursively delete protected directories or remove an unfamiliar policy. Use the verified package and preserve the state and backup; do not bypass a failed maintenance check.
+
+## Maintainer release validation
+
+- Default `scripts/build-deb.sh` leaves candidate hardware gates off. `scripts/build-deb.sh --release-candidate` selects the exact reviewed gates for all three companions and verifies their archive bytes. Packaging changes require matching builds, archive verification and a separate installation/recovery review.
+- Run `python3 scripts/test_deb_lifecycle.py` as an unprivileged user. For actual dpkg QA use a disposable amd64 Ubuntu VM with independent filesystems and process namespace, no host mounts or hardware passthrough, and a snapshot. Verify fresh install, retry, reinstall, upgrade, downgrade, remove and purge; check state owners, modes, inodes and fixture contents at each step. Exercise local-install conflicts, pending evidence, held directory locks, an inert matching process and controlled dpkg failures including abort and failed upgrade. Keep the reference machine outside this environment.
+- v1.0.0 passed archive/protected-state checks, 13 isolated lifecycle scenarios and three icon-package update/rollback scenarios, plus manual acceptance on the reference machine. Different-version update and downgrade used synthetic version metadata; icon update used actual packages. Calibration stop after session expiry still awaits physical validation. The v1.0.0 tag remains historical.

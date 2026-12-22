@@ -80,14 +80,10 @@ pnpm test
 pnpm build
 ```
 
-Veja o [CONTRIBUTING.md](CONTRIBUTING.md) para requisitos, verificações Rust e regras de pull request, o [guia do desktop](apps/desktop/README.md) para o comportamento em execução e o [CHANGELOG.md](CHANGELOG.md) para o conteúdo da v1.0.0. Esses documentos estão em inglês.
-
-## Uso de IA
-
-Usei agentes de código com IA ao longo do desenvolvimento, incluindo implementação, testes, revisão e documentação. Sou responsável pela arquitetura, pela validação e pelas versões publicadas.
+Veja o [AGENTS.md](AGENTS.md) (em inglês) para as convenções de desenvolvimento e validação, e as [releases no GitHub](https://github.com/joaoalmeida25/predator-ubuntu-sense/releases) para o histórico de versões.
 
 ## Licença e agradecimentos
 
-O código-fonte está sob a [licença MIT](LICENSE). Este projeto é independente do Linuwu Sense, mantido separadamente sob GPL-3.0; este repositório não distribui o módulo de kernel dele. Também usei IA na criação dos recursos visuais, incluindo o ícone do aplicativo. Não há arte oficial da Acer ou da Predator. Componentes de terceiros mantêm suas próprias licenças. Acer e Predator são marcas de seus respectivos proprietários.
+O código-fonte está sob a [licença MIT](LICENSE). Este projeto é independente do Linuwu Sense, mantido separadamente sob GPL-3.0; este repositório não distribui o módulo de kernel dele. Ferramentas de IA auxiliaram o desenvolvimento (implementação, testes, revisão e documentação) e a criação dos recursos visuais, incluindo o ícone do aplicativo. Não há arte oficial da Acer ou da Predator. Componentes de terceiros mantêm suas próprias licenças. Acer e Predator são marcas de seus respectivos proprietários.
 
 Projeto comunitário, **sem afiliação ou endosso da Acer**. O controle de hardware depende do modelo; use por sua conta e risco.
